@@ -1,0 +1,305 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-auth-service-hospital",
+    "name": "Hospital Auth Service",
+    "description": "Complete API documentation for the Hospital Management System — Authentication Service.\nBase URL: {{baseUrl}}\n\nWorkflow:\n1. Register\n2. Verify email (check inbox for token)\n3. Login → copy accessToken\n4. Use accessToken as Bearer for /auth/me",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"johndoe\",\n  \"email\": \"john.doe@hospital.com\",\n  \"password\": \"SecurePass123!\",\n  \"role\": \"DOCTOR\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "register"]
+        },
+        "description": "Creates a new user account. The account remains disabled (enabled=false) until the email address is verified. A verification email is sent asynchronously."
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "status": "Created",
+          "code": 201,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"message\": \"Registration successful. Please check your email to verify your account.\"\n}"
+        },
+        {
+          "name": "400 Validation Error",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 400,\n  \"error\": \"Validation Failed\",\n  \"message\": \"One or more fields failed validation\",\n  \"timestamp\": \"2025-01-15T10:30:00\",\n  \"validationErrors\": {\n    \"password\": \"Password must be at least 8 characters\",\n    \"email\": \"Email must be a valid email address\"\n  }\n}"
+        },
+        {
+          "name": "409 Duplicate Email",
+          "status": "Conflict",
+          "code": 409,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": 409,\n  \"error\": \"Conflict\",\n  \"message\": \"Email address is already registered: john.doe@hospital.com\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Verify Email",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/auth/verify?token=550e8400-e29b-41d4-a716-446655440000",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "verify"],
+          "query": [
+            {
+              "key": "token",
+              "value": "550e8400-e29b-41d4-a716-446655440000",
+              "description": "UUID token from the verification email"
+            }
+          ]
+        },
+        "description": "Verifies the email address using the token received by email. Sets user.enabled=true. Token expires in 24 hours."
+      },
+      "response": [
+        {
+          "name": "200 Verified",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"message\": \"Email verified successfully. You may now log in.\"\n}"
+        },
+        {
+          "name": "401 Invalid Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"status\": 401,\n  \"error\": \"Invalid Token\",\n  \"message\": \"Invalid or unknown verification token\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        },
+        {
+          "name": "401 Expired Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"status\": 401,\n  \"error\": \"Token Expired\",\n  \"message\": \"Verification link has expired. Please request a new one\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+              "  console.log('Tokens saved to collection variables');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john.doe@hospital.com\",\n  \"password\": \"SecurePass123!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        },
+        "description": "Authenticates a verified user. Returns a JWT access token (15 min) and refresh token (7 days). The test script automatically saves both to collection variables."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOiI1NTBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDAiLCJ1c2VybmFtZSI6ImpvaG5kb2UiLCJyb2xlIjoiRE9DVE9SIiwidHlwZSI6ImFjY2VzcyIsInN1YiI6ImpvaG4uZG9lQGhvc3BpdGFsLmNvbSIsImlhdCI6MTcwNTMxMDAwMCwiZXhwIjoxNzA1MzEwOTAwfQ.signature\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiJ9.refresh.signature\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 900000\n}"
+        },
+        {
+          "name": "401 Bad Credentials",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"status\": 401,\n  \"error\": \"Authentication Failed\",\n  \"message\": \"Invalid email or password\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        },
+        {
+          "name": "403 Account Not Verified",
+          "status": "Forbidden",
+          "code": 403,
+          "body": "{\n  \"status\": 403,\n  \"error\": \"Account Not Verified\",\n  \"message\": \"Account not verified. Please check your email for the verification link\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Refresh Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  console.log('New access token saved');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/refresh",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "refresh"]
+        },
+        "description": "Exchanges a valid refresh token for a new access token without requiring re-authentication. The same refresh token is returned alongside the new access token."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiJ9.new.access.token\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiJ9.same.refresh.token\",\n  \"tokenType\": \"Bearer\",\n  \"expiresIn\": 900000\n}"
+        },
+        {
+          "name": "401 Invalid Refresh Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"status\": 401,\n  \"error\": \"Invalid Token\",\n  \"message\": \"Refresh token is invalid or expired\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Forgot Password",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"john.doe@hospital.com\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/forgot-password",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "forgot-password"]
+        },
+        "description": "Initiates a password reset. Always returns 200 OK (to prevent email enumeration attacks). If the email is registered, a reset link is sent asynchronously."
+      },
+      "response": [
+        {
+          "name": "200 OK (always)",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"message\": \"If an account with that email exists, a password reset link has been sent.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Reset Password",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"550e8400-e29b-41d4-a716-446655440001\",\n  \"newPassword\": \"NewSecurePass456!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/reset-password",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "reset-password"]
+        },
+        "description": "Resets the user's password using the one-time token from the password reset email. Token is valid for 24 hours and can only be used once."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"message\": \"Password has been reset successfully. You may now log in.\"\n}"
+        },
+        {
+          "name": "401 Invalid/Expired Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"status\": 401,\n  \"error\": \"Invalid Token\",\n  \"message\": \"Invalid or unknown reset token\",\n  \"timestamp\": \"2025-01-15T10:30:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Get Current User (Protected)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}",
+            "description": "JWT access token from login/refresh"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "me"]
+        },
+        "description": "Returns the current user's profile information. Requires a valid JWT access token in the Authorization header. Use this endpoint to verify token validity and inspect claims."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"username\": \"johndoe\",\n  \"email\": \"john.doe@hospital.com\",\n  \"role\": \"DOCTOR\",\n  \"enabled\": true,\n  \"createdAt\": \"2025-01-15T10:25:00\"\n}"
+        },
+        {
+          "name": "401 No / Invalid Token",
+          "status": "Unauthorized",
+          "code": 401,
+          "body": "{\n  \"status\": 401,\n  \"error\": \"Unauthorized\",\n  \"message\": \"Full authentication is required to access this resource\"\n}"
+        }
+      ]
+    }
+  ]
+}

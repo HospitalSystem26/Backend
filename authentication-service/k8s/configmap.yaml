@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-service-config
+  namespace: hospital-system
+  labels:
+    app: authentication-service
+data:
+  # Full JDBC URL for the authentication service database
+  # Format: jdbc:mysql://<host>:<port>/<database>?allowPublicKeyRetrieval=true&useSSL=false
+  DB_URL: "jdbc:mysql://mysql-service:3306/auth_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
+
+  # SMTP mail server settings
+  MAIL_HOST: "smtp.gmail.com"
+  MAIL_PORT: "587"
+
+  # Base URL used in verification / reset links sent in emails
+  # Update this to your actual domain or Ingress external URL
+  APP_BASE_URL: "http://authentication-service.hospital-system.svc.cluster.local"

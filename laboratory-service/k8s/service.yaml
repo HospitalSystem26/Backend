@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: laboratory-service
+  namespace: hospital-system
+  labels:
+    app: laboratory-service
+spec:
+  type: ClusterIP
+  selector:
+    app: laboratory-service
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 8083

@@ -1,0 +1,195 @@
+{
+  "info": {
+    "_postman_id": "b1c2d3e4-lab-service-hospital",
+    "name": "Hospital Laboratory Service",
+    "description": "Complete API documentation for the Hospital Management System — Laboratory Service.\nBase URL: {{labBaseUrl}}\n\nWorkflow:\n1. Ensure you have a valid JWT from the Authentication Service (login as DOCTOR/ADMIN)\n2. Set the JWT in the Authorization header as Bearer token\n3. Test the endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "labBaseUrl",
+      "value": "http://localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientId",
+      "value": "11111111-1111-1111-1111-111111111111",
+      "type": "string"
+    },
+    {
+      "key": "doctorId",
+      "value": "22222222-2222-2222-2222-222222222222",
+      "type": "string"
+    },
+    {
+      "key": "labTestId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Lab Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('labTestId', body.id);",
+              "  console.log('Lab Test ID saved to collection variables');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"testName\": \"Complete Blood Count (CBC)\",\n  \"patientId\": \"{{patientId}}\",\n  \"notes\": \"Routine checkup\"\n}"
+        },
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests"]
+        },
+        "description": "Creates a new lab test request. Requires DOCTOR or ADMIN role. The doctorId is automatically extracted from the JWT token."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get All Lab Tests",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests?page=0&size=10",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests"],
+          "query": [
+            { "key": "status", "value": "PENDING", "disabled": true },
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" }
+          ]
+        },
+        "description": "Returns a paginated list of all lab tests. Supports optional filtering by status (PENDING, IN_PROGRESS, COMPLETED, CANCELLED). Requires DOCTOR, ADMIN, or NURSE role."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get Lab Test By ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests/{{labTestId}}",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests", "{{labTestId}}"]
+        },
+        "description": "Gets a specific lab test by its ID. Requires DOCTOR, ADMIN, NURSE, or PATIENT role."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Get Lab Tests By Patient ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests/patient/{{patientId}}",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests", "patient", "{{patientId}}"]
+        },
+        "description": "Gets all lab tests associated with a specific patient. Requires DOCTOR, ADMIN, NURSE, or PATIENT role."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Get Lab Tests By Doctor ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests/doctor/{{doctorId}}",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests", "doctor", "{{doctorId}}"]
+        },
+        "description": "Gets all lab tests requested by a specific doctor. Requires DOCTOR or ADMIN role."
+      },
+      "response": []
+    },
+    {
+      "name": "6. Update Lab Test Result",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"result\": \"WBC: 6.5, RBC: 4.8, HGB: 14.2\",\n  \"notes\": \"All parameters within normal ranges.\"\n}"
+        },
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests/{{labTestId}}",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests", "{{labTestId}}"]
+        },
+        "description": "Adds a result to a lab test and changes its status to COMPLETED. Currently requires ADMIN role (TODO: add LAB_TECHNICIAN role once available)."
+      },
+      "response": []
+    },
+    {
+      "name": "7. Cancel Lab Test",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests/{{labTestId}}/cancel",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests", "{{labTestId}}", "cancel"]
+        },
+        "description": "Cancels a pending lab test. Requires ADMIN role, or DOCTOR role if the doctor was the one who requested it."
+      },
+      "response": []
+    },
+    {
+      "name": "8. Delete Lab Test",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": {
+          "raw": "{{labBaseUrl}}/labtests/{{labTestId}}",
+          "host": ["{{labBaseUrl}}"],
+          "path": ["labtests", "{{labTestId}}"]
+        },
+        "description": "Deletes a lab test entirely. Requires ADMIN role."
+      },
+      "response": []
+    }
+  ]
+}

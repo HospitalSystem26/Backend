@@ -1,0 +1,9 @@
+package com.hospital.authentication_service.domain.enums;
+
+public enum Role {
+    ADMIN,
+    DOCTOR,
+    NURSE,
+    RECEPTIONIST,
+    PATIENT
+}
