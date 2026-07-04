@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-service
+  namespace: hospital
+  labels:
+    app: billing-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: billing-service
+  template:
+    metadata:
+      labels:
+        app: billing-service
+    spec:
+      containers:
+        - name: billing-service
+          image: hospital/billing-service:latest
+          ports:
+            - containerPort: 8087
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-service-config
+                  key: db-url
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: db-username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: jwt-secret
+            - name: FLUTTERWAVE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: flutterwave-secret-key
+            - name: PAYAZA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: payaza-api-key
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: groq-api-key
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8087
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8087
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-service
+  namespace: hospital
+spec:
+  selector:
+    app: billing-service
+  ports:
+    - protocol: TCP
+      port: 8087
+      targetPort: 8087
+  type: ClusterIP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billing-service-config
+  namespace: hospital
+data:
+  db-url: "jdbc:mysql://mysql-service:3306/billing_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC"
+  redis-host: "redis-service"
+  notification-service-url: "http://notification-service:8083"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: billing-service-secret
+  namespace: hospital
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "your-db-password"
+  jwt-secret: "myHospitalApp2024SuperSecretJWTKeyForAuthService123"
+  flutterwave-secret-key: "your-flutterwave-secret-key"
+  payaza-api-key: "your-payaza-api-key"
+  groq-api-key: "your-groq-api-key"

@@ -1,0 +1,350 @@
+{
+  "info": {
+    "name": "Billing Service API",
+    "description": "Hospital Management - Billing Service\nBase URL: http://localhost:8087\nSwagger UI: http://localhost:8087/swagger-ui.html\nAPI Docs: http://localhost:8087/api-docs\n\nPayment Gateways: Flutterwave + Payaza\nCurrency: NGN\nVAT: 7.5%",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8087", "type": "string" },
+    { "key": "token", "value": "paste-your-jwt-token-here", "type": "string" },
+    { "key": "invoice_id", "value": "paste-invoice-uuid-here", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🧾 Invoices",
+      "item": [
+        {
+          "name": "Generate Invoice (from Appointment Service)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/generate-invoice",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "generate-invoice"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointmentId\": \"paste-appointment-uuid\",\n  \"patientId\": \"paste-patient-uuid\",\n  \"patientName\": \"Chidi Nwosu\",\n  \"patientEmail\": \"chidi@email.com\",\n  \"doctorId\": \"paste-doctor-uuid\",\n  \"doctorName\": \"Dr. Amaka Obi\",\n  \"doctorSpecialty\": \"CARDIOLOGY\",\n  \"appointmentDate\": \"2026-08-15\",\n  \"consultationFee\": 15000\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Invoice by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}"]
+            }
+          }
+        },
+        {
+          "name": "My Invoices (PATIENT)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/my-invoices?page=0&size=10",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "my-invoices"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Doctor Invoices (DOCTOR)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/doctor/invoices?page=0&size=10",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "doctor", "invoices"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Download Invoice PDF",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/pdf",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "pdf"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "💳 Payments - Flutterwave",
+      "item": [
+        {
+          "name": "Initiate Flutterwave Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/pay/flutterwave",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "pay", "flutterwave"]
+            }
+          }
+        },
+        {
+          "name": "Flutterwave Webhook (simulate)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/payment/flutterwave/webhook",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "payment", "flutterwave", "webhook"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"12345678\",\n  \"tx_ref\": \"HOSP-FLW-ABCD1234\",\n  \"status\": \"successful\",\n  \"amount\": 16125,\n  \"currency\": \"NGN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Flutterwave Callback (simulate redirect)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/payment/flutterwave/callback?tx_ref=HOSP-FLW-ABCD1234&status=successful",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "payment", "flutterwave", "callback"],
+              "query": [
+                { "key": "tx_ref", "value": "HOSP-FLW-ABCD1234" },
+                { "key": "status", "value": "successful" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏦 Payments - Payaza",
+      "item": [
+        {
+          "name": "Initiate Payaza Payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/pay/payaza",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "pay", "payaza"]
+            }
+          }
+        },
+        {
+          "name": "Payaza Webhook (simulate)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/payment/payaza/webhook",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "payment", "payaza", "webhook"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchant_reference_code\": \"HOSP-PAZ-ABCD1234\",\n  \"transaction_status\": \"SUCCESSFUL\",\n  \"amount\": 16125,\n  \"currency\": \"NGN\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "💵 Payments - Cash",
+      "item": [
+        {
+          "name": "Record Cash Payment (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/pay/cash",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "pay", "cash"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 16125\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "⚙️ Invoice Adjustments (Admin)",
+      "item": [
+        {
+          "name": "Apply Discount (ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/discount",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "discount"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000,\n  \"reason\": \"Staff family discount\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Waive Invoice (ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/waive?reason=Financial+hardship",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "waive"],
+              "query": [{ "key": "reason", "value": "Financial hardship" }]
+            }
+          }
+        },
+        {
+          "name": "Add Insurance Coverage",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/insurance",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "insurance"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"AIICO Insurance\",\n  \"policyNumber\": \"AIC-2024-789456\",\n  \"coverageAmount\": 10000\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🤖 AI Features (Groq)",
+      "item": [
+        {
+          "name": "Explain Invoice in Plain English",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/ai/explain",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "ai", "explain"]
+            }
+          }
+        },
+        {
+          "name": "Generate Insurance Claim Letter",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/ai/insurance-claim",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "ai", "insurance-claim"]
+            }
+          }
+        },
+        {
+          "name": "Run Fraud Detection (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/invoices/{{invoice_id}}/ai/fraud-check",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "invoices", "{{invoice_id}}", "ai", "fraud-check"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Admin Reports",
+      "item": [
+        {
+          "name": "All Invoices (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/admin/all?page=0&size=20",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "admin", "all"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Revenue Report (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8087/api/v1/billing/admin/revenue-report?from=2026-07-01T00:00:00&to=2026-07-31T23:59:59",
+              "protocol": "http", "host": ["localhost"], "port": "8087",
+              "path": ["api", "v1", "billing", "admin", "revenue-report"],
+              "query": [
+                { "key": "from", "value": "2026-07-01T00:00:00" },
+                { "key": "to", "value": "2026-07-31T23:59:59" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "❤️ Health & Docs",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8087/actuator/health", "protocol": "http", "host": ["localhost"], "port": "8087", "path": ["actuator", "health"] }
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8087/swagger-ui.html", "protocol": "http", "host": ["localhost"], "port": "8087", "path": ["swagger-ui.html"] }
+          }
+        },
+        {
+          "name": "OpenAPI JSON Docs",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8087/api-docs", "protocol": "http", "host": ["localhost"], "port": "8087", "path": ["api-docs"] }
+          }
+        }
+      ]
+    }
+  ]
+}

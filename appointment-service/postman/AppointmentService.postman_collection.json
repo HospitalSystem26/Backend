@@ -1,0 +1,314 @@
+{
+  "info": {
+    "name": "Appointment Service API",
+    "description": "Hospital Management - Appointment Service\nBase URL: http://localhost:8086\nSwagger UI: http://localhost:8086/swagger-ui.html\nAPI Docs: http://localhost:8086/api-docs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8086", "type": "string" },
+    { "key": "token", "value": "paste-your-jwt-token-here", "type": "string" },
+    { "key": "appointment_id", "value": "paste-appointment-uuid-here", "type": "string" },
+    { "key": "doctor_id", "value": "paste-doctor-uuid-here", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "📅 Booking",
+      "item": [
+        {
+          "name": "Book Appointment (PATIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": \"{{doctor_id}}\",\n  \"appointmentDate\": \"2026-08-15\",\n  \"startTime\": \"10:00\",\n  \"type\": \"IN_PERSON\",\n  \"reason\": \"Chest pain and shortness of breath for 3 days\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Book Telemedicine Appointment (PATIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": \"{{doctor_id}}\",\n  \"appointmentDate\": \"2026-08-20\",\n  \"startTime\": \"14:00\",\n  \"type\": \"TELEMEDICINE\",\n  \"reason\": \"Follow-up consultation for hypertension\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Appointment by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Patient",
+      "item": [
+        {
+          "name": "My Appointments (PATIENT)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/my-appointments?page=0&size=10",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "my-appointments"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Cancel Appointment (PATIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/cancel",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "cancel"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"PATIENT_REQUEST\",\n  \"note\": \"I have a conflict on that day\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reschedule Appointment (PATIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/reschedule",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "reschedule"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newDate\": \"2026-08-22\",\n  \"newStartTime\": \"11:00\",\n  \"reason\": \"Family emergency\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👨‍⚕️ Doctor",
+      "item": [
+        {
+          "name": "My Appointments (DOCTOR)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/doctor/my-appointments?page=0&size=10",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "doctor", "my-appointments"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "Confirm Appointment (DOCTOR)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/confirm",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Complete Appointment (DOCTOR) - triggers billing",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/complete",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "complete"]
+            }
+          }
+        },
+        {
+          "name": "Mark No-Show (DOCTOR)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/no-show",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "no-show"]
+            }
+          }
+        },
+        {
+          "name": "Add Consultation Notes (DOCTOR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/notes",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "notes"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Patient c/o chest pain x3 days, worse on exertion. BP 145/90. HR 88. ECG shows ST changes. Started on aspirin and nitrates. Echo ordered. Refer cardiology.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🗓️ Slots",
+      "item": [
+        {
+          "name": "Get Available Slots (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/slots?doctorId={{doctor_id}}&date=2026-08-15",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "slots"],
+              "query": [
+                { "key": "doctorId", "value": "{{doctor_id}}" },
+                { "key": "date", "value": "2026-08-15" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔐 Admin",
+      "item": [
+        {
+          "name": "Get All Appointments (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/admin/all?page=0&size=20",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "admin", "all"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🤖 AI Features (Groq)",
+      "item": [
+        {
+          "name": "Symptom Triage (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/ai/triage?symptoms=I have been having severe chest pain and difficulty breathing for the past 2 days",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "ai", "triage"],
+              "query": [{ "key": "symptoms", "value": "I have been having severe chest pain and difficulty breathing for the past 2 days" }]
+            }
+          }
+        },
+        {
+          "name": "Smart Slot Suggestions (authenticated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/ai/suggest-slots?doctorId={{doctor_id}}&date=2026-08-15&reason=Chest pain follow-up",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "ai", "suggest-slots"],
+              "query": [
+                { "key": "doctorId", "value": "{{doctor_id}}" },
+                { "key": "date", "value": "2026-08-15" },
+                { "key": "reason", "value": "Chest pain follow-up" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Generate Clinical Summary (DOCTOR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "http://localhost:8086/api/v1/appointments/{{appointment_id}}/ai/generate-summary",
+              "protocol": "http", "host": ["localhost"], "port": "8086",
+              "path": ["api", "v1", "appointments", "{{appointment_id}}", "ai", "generate-summary"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "❤️ Health & Docs",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8086/actuator/health", "protocol": "http", "host": ["localhost"], "port": "8086", "path": ["actuator", "health"] }
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8086/swagger-ui.html", "protocol": "http", "host": ["localhost"], "port": "8086", "path": ["swagger-ui.html"] }
+          }
+        },
+        {
+          "name": "OpenAPI JSON Docs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "http://localhost:8086/api-docs", "protocol": "http", "host": ["localhost"], "port": "8086", "path": ["api-docs"] }
+          }
+        }
+      ]
+    }
+  ]
+}

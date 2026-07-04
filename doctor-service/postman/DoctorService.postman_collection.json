@@ -1,0 +1,498 @@
+{
+  "info": {
+    "name": "Doctor Service API",
+    "description": "Hospital Management System - Doctor Service\nBase URL: http://localhost:8085\nSwagger UI: http://localhost:8085/swagger-ui.html\nAPI Docs: http://localhost:8085/api-docs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8085", "type": "string" },
+    { "key": "token", "value": "paste-your-jwt-token-here", "type": "string" },
+    { "key": "doctor_id", "value": "paste-doctor-uuid-here", "type": "string" },
+    { "key": "review_id", "value": "paste-review-uuid-here", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🔵 Profile",
+      "item": [
+        {
+          "name": "Register Doctor (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"paste-user-uuid-from-auth-service\",\n  \"firstName\": \"Amaka\",\n  \"lastName\": \"Obi\",\n  \"email\": \"amaka@hospital.com\",\n  \"phoneNumber\": \"+2348012345678\",\n  \"gender\": \"FEMALE\",\n  \"specialty\": \"CARDIOLOGY\",\n  \"licenseNumber\": \"MED-2024-001\",\n  \"yearsOfExperience\": 10,\n  \"consultationFee\": 15000,\n  \"qualifications\": \"MBBS, FMCP\",\n  \"hospitalAffiliation\": \"Lagos University Teaching Hospital\",\n  \"consultationAddress\": \"12 Herbert Macaulay Way, Yaba, Lagos\",\n  \"slotDurationMinutes\": 30\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Doctor by ID (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get My Profile (DOCTOR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/my-profile",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "my-profile"]
+            }
+          }
+        },
+        {
+          "name": "Update Doctor (DOCTOR or ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consultationFee\": 18000,\n  \"acceptingNewPatients\": true,\n  \"hospitalAffiliation\": \"Eko Hospitals\",\n  \"slotDurationMinutes\": 45\n}"
+            }
+          }
+        },
+        {
+          "name": "Update Doctor Status (ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/status?status=SUSPENDED",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "status"],
+              "query": [
+                { "key": "status", "value": "SUSPENDED", "description": "ACTIVE | INACTIVE | SUSPENDED | ON_LEAVE" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Doctor - Soft Delete (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Upload Profile Photo (DOCTOR or ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/upload-photo",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "upload-photo"]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "", "description": "Doctor profile image (jpg/png)" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔍 Search & Browse",
+      "item": [
+        {
+          "name": "Get All Doctors (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors?page=0&size=10&sortBy=firstName",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" },
+                { "key": "sortBy", "value": "firstName" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by Specialty (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/search?specialty=CARDIOLOGY&page=0&size=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "search"],
+              "query": [
+                { "key": "specialty", "value": "CARDIOLOGY", "description": "CARDIOLOGY | NEUROLOGY | PEDIATRICS | SURGERY | etc" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by Name (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/search?name=amaka&page=0&size=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "search"],
+              "query": [
+                { "key": "name", "value": "amaka" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by Specialty + Name (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/search?specialty=CARDIOLOGY&name=obi&page=0&size=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "search"],
+              "query": [
+                { "key": "specialty", "value": "CARDIOLOGY" },
+                { "key": "name", "value": "obi" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📅 Availability",
+      "item": [
+        {
+          "name": "Set Weekly Availability (DOCTOR or ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/availability",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "availability"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slots\": [\n    { \"dayOfWeek\": \"MONDAY\",    \"startTime\": \"09:00\", \"endTime\": \"17:00\" },\n    { \"dayOfWeek\": \"TUESDAY\",   \"startTime\": \"09:00\", \"endTime\": \"17:00\" },\n    { \"dayOfWeek\": \"WEDNESDAY\", \"startTime\": \"09:00\", \"endTime\": \"13:00\" },\n    { \"dayOfWeek\": \"THURSDAY\",  \"startTime\": \"09:00\", \"endTime\": \"17:00\" },\n    { \"dayOfWeek\": \"FRIDAY\",    \"startTime\": \"10:00\", \"endTime\": \"16:00\" }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Doctor Availability (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/availability",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "availability"]
+            }
+          }
+        },
+        {
+          "name": "Block a Date (DOCTOR or ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/blocked-dates",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "blocked-dates"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-08-15\",\n  \"reason\": \"Annual leave\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Unblock a Date (DOCTOR or ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/blocked-dates",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "blocked-dates"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-08-15\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "⭐ Reviews",
+      "item": [
+        {
+          "name": "Submit Review (PATIENT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/reviews",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "reviews"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Dr. Obi was incredibly thorough and patient. She explained everything clearly and I felt very well taken care of.\",\n  \"patientName\": \"Chidi Nwosu\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Doctor Reviews (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/reviews?page=0&size=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "reviews"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Flag a Review (DOCTOR or ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/reviews/{{review_id}}/flag?reason=Inappropriate+content",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "reviews", "{{review_id}}", "flag"],
+              "query": [
+                { "key": "reason", "value": "Inappropriate content" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Review (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/reviews/{{review_id}}",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "reviews", "{{review_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🤖 AI Features (Groq)",
+      "item": [
+        {
+          "name": "Generate Doctor Bio (DOCTOR or ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/{{doctor_id}}/ai/generate-bio",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "{{doctor_id}}", "ai", "generate-bio"]
+            }
+          }
+        },
+        {
+          "name": "Extract Info from CV Text (DOCTOR or ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/ai/extract-cv",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "ai", "extract-cv"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cvText\": \"Dr. Emeka Eze holds an MBBS from University of Lagos and FMCP from WACP. He has 15 years of experience specializing in Neurology. Currently affiliated with Lagos State University Teaching Hospital. License No: MDCN-2009-5421.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Recommend Specialty by Symptoms (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api/v1/doctors/recommend?symptoms=I have been having chest pain and shortness of breath for 3 days",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api", "v1", "doctors", "recommend"],
+              "query": [
+                { "key": "symptoms", "value": "I have been having chest pain and shortness of breath for 3 days" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "❤️ Health & Docs",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["actuator", "health"]
+            }
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/swagger-ui.html",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["swagger-ui.html"]
+            }
+          }
+        },
+        {
+          "name": "OpenAPI JSON Docs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8085/api-docs",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8085",
+              "path": ["api-docs"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
