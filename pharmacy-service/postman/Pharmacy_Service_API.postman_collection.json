@@ -1,0 +1,203 @@
+{
+  "info": {
+    "name": "Pharmacy Service API",
+    "description": "API collection for the Pharmacy Service microservice — part of the Hospital Management System.\n\nAll endpoints require a valid JWT Bearer token issued by the authentication-service.\nPOST/PUT/DELETE operations require ADMIN role.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "token",
+      "value": "PASTE_YOUR_JWT_TOKEN_HERE"
+    },
+    {
+      "key": "medicineId",
+      "value": "PASTE_MEDICINE_UUID_HERE"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Create Medicine (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Amoxicillin 500mg\",\n  \"quantity\": 200,\n  \"expiryDate\": \"2027-03-15\",\n  \"supplier\": \"PharmaCorp Ltd.\",\n  \"pricePerUnit\": 12.50\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/medicines",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines"]
+        },
+        "description": "Create a new medicine. Requires ADMIN role."
+      }
+    },
+    {
+      "name": "List All Medicines (Paginated)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines?page=0&size=10&sort=name,asc",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines"],
+          "query": [
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" },
+            { "key": "sort", "value": "name,asc" }
+          ]
+        },
+        "description": "List all medicines with pagination. Accessible to any authenticated user."
+      }
+    },
+    {
+      "name": "List Medicines — Filter by Name",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines?name=amox&page=0&size=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines"],
+          "query": [
+            { "key": "name", "value": "amox" },
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" }
+          ]
+        },
+        "description": "Filter medicines by partial name match."
+      }
+    },
+    {
+      "name": "List Medicines — Filter by Supplier",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines?supplier=pharma&page=0&size=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines"],
+          "query": [
+            { "key": "supplier", "value": "pharma" },
+            { "key": "page", "value": "0" },
+            { "key": "size", "value": "10" }
+          ]
+        },
+        "description": "Filter medicines by partial supplier match."
+      }
+    },
+    {
+      "name": "Get Medicine by ID",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines/{{medicineId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "{{medicineId}}"]
+        },
+        "description": "Get a single medicine by UUID. Accessible to any authenticated user."
+      }
+    },
+    {
+      "name": "Update Medicine (ADMIN)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Amoxicillin 250mg\",\n  \"quantity\": 350,\n  \"expiryDate\": \"2027-06-30\",\n  \"supplier\": \"PharmaCorp Ltd.\",\n  \"pricePerUnit\": 9.75\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/medicines/{{medicineId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "{{medicineId}}"]
+        },
+        "description": "Update an existing medicine. Requires ADMIN role."
+      }
+    },
+    {
+      "name": "Delete Medicine (ADMIN)",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/medicines/{{medicineId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "{{medicineId}}"]
+        },
+        "description": "Delete a medicine by UUID. Requires ADMIN role."
+      }
+    },
+    {
+      "name": "Expiring Soon (Next 30 Days)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines/expiring-soon",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "expiring-soon"]
+        },
+        "description": "Returns medicines with expiry date within the next 30 days."
+      }
+    },
+    {
+      "name": "Low Stock (Default threshold=10)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines/low-stock",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "low-stock"]
+        },
+        "description": "Returns medicines with quantity below 10 (default threshold)."
+      }
+    },
+    {
+      "name": "Low Stock (Custom threshold=50)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines/low-stock?threshold=50",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "low-stock"],
+          "query": [
+            { "key": "threshold", "value": "50" }
+          ]
+        },
+        "description": "Returns medicines with quantity below the custom threshold."
+      }
+    },
+    {
+      "name": "Get Medicine Price (Internal — Billing Service)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/medicines/{{medicineId}}/price",
+          "host": ["{{baseUrl}}"],
+          "path": ["medicines", "{{medicineId}}", "price"]
+        },
+        "description": "Lightweight internal endpoint returning only {id, pricePerUnit}. Used by Billing Service. Any authenticated role."
+      }
+    }
+  ]
+}
