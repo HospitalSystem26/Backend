@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,13 +23,13 @@ public class AuthController {
 
     /**
      * POST /auth/register
-     * Creates a new user account and sends a verification email.
-     * Account remains disabled until email is verified.
+     * Open self-registration — restricted to role=PATIENT only.
+     * Staff accounts must be created by an ADMIN via POST /auth/register-staff.
      */
     @PostMapping("/register")
     public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request) {
         log.info("POST /auth/register — email={}", request.email());
-        authService.register(request);
+        authService.registerPatient(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(Map.of("message",
@@ -36,14 +37,58 @@ public class AuthController {
     }
 
     /**
-     * GET /auth/verify?token=xxx
-     * Verifies email address using the token sent via email.
+     * POST /auth/register-staff
+     * Admin-only endpoint to create staff accounts with any role
+     * (ADMIN, DOCTOR, NURSE, RECEPTIONIST, LAB_TECHNICIAN).
+     * Requires a valid JWT with role=ADMIN.
      */
-    @GetMapping("/verify")
-    public ResponseEntity<Map<String, String>> verifyEmail(@RequestParam String token) {
-        log.info("GET /auth/verify — token={}", token);
-        authService.verifyEmail(token);
+    @PostMapping("/register-staff")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, String>> registerStaff(@Valid @RequestBody RegisterRequest request) {
+        log.info("POST /auth/register-staff — email={}, role={}", request.email(), request.role());
+        authService.register(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(Map.of("message",
+                        "Staff account created successfully. A verification email has been sent."));
+    }
+
+    /**
+     * POST /auth/bootstrap-admin
+     * One-time endpoint to create an ADMIN on a fresh database.
+     */
+    @PostMapping("/bootstrap-admin")
+    public ResponseEntity<Map<String, String>> bootstrapAdmin(@Valid @RequestBody RegisterRequest request) {
+        log.info("POST /auth/bootstrap-admin — email={}", request.email());
+        authService.bootstrapAdmin(request);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(Map.of("message",
+                        "Bootstrap successful. First ADMIN account created. A verification email has been sent."));
+    }
+
+    /**
+     * POST /auth/verify-otp
+     * Verifies a 6-digit OTP sent to the user's email during registration.
+     * Body: { "email": "user@example.com", "otp": "483920" }
+     */
+    @PostMapping("/verify-otp")
+    public ResponseEntity<Map<String, String>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        log.info("POST /auth/verify-otp — email={}", request.email());
+        authService.verifyOtp(request.email(), request.otp());
         return ResponseEntity.ok(Map.of("message", "Email verified successfully. You may now log in."));
+    }
+
+    /**
+     * POST /auth/resend-otp
+     * Generates and sends a new OTP, invalidating the previous one.
+     * Body: { "email": "user@example.com" }
+     */
+    @PostMapping("/resend-otp")
+    public ResponseEntity<Map<String, String>> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
+        log.info("POST /auth/resend-otp — email={}", request.email());
+        authService.resendOtp(request.email());
+        return ResponseEntity.ok(Map.of("message", "A new verification code has been sent to your email."));
     }
 
     /**
@@ -70,25 +115,36 @@ public class AuthController {
 
     /**
      * POST /auth/forgot-password
-     * Initiates password reset — sends a reset link to the registered email.
+     * Initiates password reset — generates a 6-digit OTP and sends it to the registered email.
      */
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         log.info("POST /auth/forgot-password — email={}", request.email());
         authService.forgotPassword(request);
         return ResponseEntity.ok(Map.of("message",
-                "If an account with that email exists, a password reset link has been sent."));
+                "If an account with that email exists, a password reset code has been sent."));
     }
 
     /**
      * POST /auth/reset-password
-     * Resets the password using a valid one-time reset token.
+     * Resets the password using { email, otp, newPassword }.
      */
     @PostMapping("/reset-password")
     public ResponseEntity<Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        log.info("POST /auth/reset-password");
+        log.info("POST /auth/reset-password — email={}", request.email());
         authService.resetPassword(request);
         return ResponseEntity.ok(Map.of("message", "Password has been reset successfully. You may now log in."));
+    }
+
+    /**
+     * POST /auth/resend-password-reset-otp
+     * Generates and sends a new password-reset OTP, invalidating the previous one.
+     */
+    @PostMapping("/resend-password-reset-otp")
+    public ResponseEntity<Map<String, String>> resendPasswordResetOtp(@Valid @RequestBody ResendPasswordResetOtpRequest request) {
+        log.info("POST /auth/resend-password-reset-otp — email={}", request.email());
+        authService.resendPasswordResetOtp(request.email());
+        return ResponseEntity.ok(Map.of("message", "A new password reset code has been sent to your email."));
     }
 
     /**

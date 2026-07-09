@@ -5,5 +5,6 @@ public enum Role {
     DOCTOR,
     NURSE,
     RECEPTIONIST,
+    LAB_TECHNICIAN,
     PATIENT
 }

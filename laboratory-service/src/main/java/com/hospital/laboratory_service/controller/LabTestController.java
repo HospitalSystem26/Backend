@@ -66,8 +66,7 @@ public class LabTestController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    // TODO: Add LAB_TECHNICIAN role once it's added to authentication-service Role enum
+    @PreAuthorize("hasAnyRole('ADMIN', 'LAB_TECHNICIAN')")
     public ResponseEntity<LabTestResponse> updateLabTestResult(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateLabTestResultRequest request) {

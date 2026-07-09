@@ -129,6 +129,21 @@ public class MedicineServiceImpl implements MedicineService {
                 .pricePerUnit(medicine.getPricePerUnit())
                 .createdAt(medicine.getCreatedAt())
                 .updatedAt(medicine.getUpdatedAt())
+                .status(computeStatus(medicine))
                 .build();
+    }
+
+    private String computeStatus(Medicine medicine) {
+        if (medicine.getQuantity() == 0) {
+            return "Out of Stock";
+        }
+        if (medicine.getExpiryDate() != null
+                && medicine.getExpiryDate().isBefore(LocalDate.now().plusDays(31))) {
+            return "Expiring Soon";
+        }
+        if (medicine.getQuantity() < 10) {
+            return "Low Stock";
+        }
+        return "In Stock";
     }
 }

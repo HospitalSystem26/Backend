@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Random;
 import java.util.UUID;
 
 @Slf4j
@@ -33,6 +34,35 @@ public class AuthService {
     // -------------------------------------------------------------------------
     // Register
     // -------------------------------------------------------------------------
+
+    @Transactional
+    public void registerPatient(RegisterRequest request) {
+        log.info("Processing patient self-registration for email={}", request.email());
+        if (request.role() != Role.PATIENT) {
+            throw new IllegalArgumentException(
+                    "Self-registration is restricted to role PATIENT. " +
+                    "Staff accounts must be created by an administrator.");
+        }
+        register(request);
+    }
+
+    @Transactional
+    public void bootstrapAdmin(RegisterRequest request) {
+        log.info("Processing bootstrap admin registration");
+        if (userRepository.count() > 0) {
+            throw new BootstrapAlreadyCompletedException(
+                    "Bootstrap already completed — an account already exists. Use /auth/register-staff instead.");
+        }
+        
+        RegisterRequest adminRequest = new RegisterRequest(
+                request.username(),
+                request.email(),
+                request.password(),
+                Role.ADMIN
+        );
+        
+        register(adminRequest);
+    }
 
     @Transactional
     public void register(RegisterRequest request) {
@@ -55,27 +85,27 @@ public class AuthService {
         userRepository.save(user);
         log.info("User created with id={}", user.getId());
 
-        String token = createVerificationToken(user, TokenType.EMAIL_VERIFICATION);
-        emailService.sendVerificationEmail(user.getEmail(), user.getUsername(), token);
+        String otp = generateAndSaveOtp(user, TokenType.EMAIL_VERIFICATION);
+        emailService.sendVerificationEmail(user.getEmail(), user.getUsername(), otp);
     }
 
     // -------------------------------------------------------------------------
-    // Verify Email
+    // Verify OTP
     // -------------------------------------------------------------------------
 
     @Transactional
-    public void verifyEmail(String token) {
-        log.info("Verifying email with token={}", token);
+    public void verifyOtp(String email, String otp) {
+        log.info("Verifying OTP for email={}", email);
 
         VerificationToken verificationToken = tokenRepository
-                .findByTokenAndTokenType(token, TokenType.EMAIL_VERIFICATION)
-                .orElseThrow(() -> new InvalidTokenException("Invalid or unknown verification token"));
+                .findByUser_EmailAndTokenAndTokenType(email, otp, TokenType.EMAIL_VERIFICATION)
+                .orElseThrow(() -> new InvalidTokenException("Invalid OTP"));
 
         if (verificationToken.isUsed()) {
-            throw new InvalidTokenException("Verification token has already been used");
+            throw new InvalidTokenException("Invalid OTP");
         }
         if (verificationToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new TokenExpiredException("Verification link has expired. Please request a new one");
+            throw new TokenExpiredException("OTP has expired, please request a new one");
         }
 
         User user = verificationToken.getUser();
@@ -84,7 +114,29 @@ public class AuthService {
 
         verificationToken.setUsed(true);
         tokenRepository.save(verificationToken);
-        log.info("Email verified for userId={}", user.getId());
+        log.info("OTP verified, account enabled for userId={}", user.getId());
+    }
+
+    // -------------------------------------------------------------------------
+    // Resend OTP
+    // -------------------------------------------------------------------------
+
+    @Transactional
+    public void resendOtp(String email) {
+        log.info("Resend OTP requested for email={}", email);
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("No account found with that email address"));
+
+        if (user.isEnabled()) {
+            throw new IllegalArgumentException("This account is already verified. Please log in.");
+        }
+
+        // Invalidate existing EMAIL_VERIFICATION tokens
+        tokenRepository.deleteByUserIdAndTokenType(user.getId(), TokenType.EMAIL_VERIFICATION);
+
+        String otp = generateAndSaveOtp(user, TokenType.EMAIL_VERIFICATION);
+        emailService.sendVerificationEmail(user.getEmail(), user.getUsername(), otp);
+        log.info("New OTP sent for userId={}", user.getId());
     }
 
     // -------------------------------------------------------------------------
@@ -156,12 +208,9 @@ public class AuthService {
 
         // Always return 200 to avoid email enumeration attacks
         userRepository.findByEmail(request.email()).ifPresent(user -> {
-            // Invalidate existing reset tokens
-            tokenRepository.deleteByUserIdAndTokenType(user.getId(), TokenType.PASSWORD_RESET);
-
-            String token = createVerificationToken(user, TokenType.PASSWORD_RESET);
-            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), token);
-            log.info("Password reset email sent to userId={}", user.getId());
+            String otp = generateAndSaveOtp(user, TokenType.PASSWORD_RESET);
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), otp);
+            log.info("Password reset OTP sent to userId={}", user.getId());
         });
     }
 
@@ -171,17 +220,17 @@ public class AuthService {
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
-        log.info("Processing password reset");
+        log.info("Processing password reset for email={}", request.email());
 
         VerificationToken verificationToken = tokenRepository
-                .findByTokenAndTokenType(request.token(), TokenType.PASSWORD_RESET)
-                .orElseThrow(() -> new InvalidTokenException("Invalid or unknown reset token"));
+                .findByUser_EmailAndTokenAndTokenType(request.email(), request.otp(), TokenType.PASSWORD_RESET)
+                .orElseThrow(() -> new InvalidTokenException("Invalid OTP"));
 
         if (verificationToken.isUsed()) {
-            throw new InvalidTokenException("Password reset token has already been used");
+            throw new InvalidTokenException("Invalid OTP");
         }
         if (verificationToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new TokenExpiredException("Password reset link has expired. Please request a new one");
+            throw new TokenExpiredException("OTP has expired, please request a new one");
         }
 
         User user = verificationToken.getUser();
@@ -191,6 +240,21 @@ public class AuthService {
         verificationToken.setUsed(true);
         tokenRepository.save(verificationToken);
         log.info("Password reset successful for userId={}", user.getId());
+    }
+
+    // -------------------------------------------------------------------------
+    // Resend Password Reset OTP
+    // -------------------------------------------------------------------------
+
+    @Transactional
+    public void resendPasswordResetOtp(String email) {
+        log.info("Resend password reset OTP requested for email={}", email);
+        // Return silently if email doesn't exist (avoid enumeration)
+        userRepository.findByEmail(email).ifPresent(user -> {
+            String otp = generateAndSaveOtp(user, TokenType.PASSWORD_RESET);
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), otp);
+            log.info("New password reset OTP sent to userId={}", user.getId());
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -207,6 +271,22 @@ public class AuthService {
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    private String generateAndSaveOtp(User user, TokenType tokenType) {
+        // Invalidate any existing tokens of this type first
+        tokenRepository.deleteByUserIdAndTokenType(user.getId(), tokenType);
+
+        String otp = String.format("%06d", new Random().nextInt(1_000_000));
+        VerificationToken verificationToken = VerificationToken.builder()
+                .token(otp)
+                .user(user)
+                .tokenType(tokenType)
+                .expiresAt(LocalDateTime.now().plusMinutes(10))
+                .used(false)
+                .build();
+        tokenRepository.save(verificationToken);
+        return otp;
+    }
 
     private String createVerificationToken(User user, TokenType tokenType) {
         String tokenValue = UUID.randomUUID().toString();

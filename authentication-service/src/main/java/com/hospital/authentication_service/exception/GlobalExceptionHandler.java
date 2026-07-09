@@ -65,6 +65,17 @@ public class GlobalExceptionHandler {
                         ex.getMessage()));
     }
 
+    @ExceptionHandler(BootstrapAlreadyCompletedException.class)
+    public ResponseEntity<ApiErrorResponse> handleBootstrapCompleted(BootstrapAlreadyCompletedException ex) {
+        log.warn("Bootstrap already completed: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(ApiErrorResponse.of(
+                        HttpStatus.FORBIDDEN.value(),
+                        "Bootstrap Completed",
+                        ex.getMessage()));
+    }
+
     // -------------------------------------------------------------------------
     // Token errors
     // -------------------------------------------------------------------------
@@ -114,6 +125,17 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                         HttpStatus.CONFLICT.value(),
                         "Conflict",
+                        ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        log.warn("Illegal argument: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of(
+                        HttpStatus.BAD_REQUEST.value(),
+                        "Bad Request",
                         ex.getMessage()));
     }
 

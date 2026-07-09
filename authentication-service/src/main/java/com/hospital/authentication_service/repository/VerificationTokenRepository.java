@@ -15,6 +15,8 @@ public interface VerificationTokenRepository extends JpaRepository<VerificationT
 
     Optional<VerificationToken> findByTokenAndTokenType(String token, TokenType tokenType);
 
+    Optional<VerificationToken> findByUser_EmailAndTokenAndTokenType(String email, String token, TokenType tokenType);
+
     @Modifying
     @Query("DELETE FROM VerificationToken vt WHERE vt.user.id = :userId AND vt.tokenType = :tokenType")
     void deleteByUserIdAndTokenType(UUID userId, TokenType tokenType);

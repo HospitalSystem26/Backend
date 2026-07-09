@@ -28,28 +28,26 @@ public class EmailService {
     // -------------------------------------------------------------------------
 
     @Async
-    public void sendVerificationEmail(String toEmail, String username, String token) {
-        String verifyUrl = baseUrl + "/auth/verify?token=" + token;
-        String subject = "Hospital System — Verify Your Email Address";
-        String body = buildVerificationEmailBody(username, verifyUrl);
+    public void sendVerificationEmail(String toEmail, String username, String otp) {
+        String subject = "Hospital System — Your Verification Code";
+        String body = buildVerificationEmailBody(username, otp);
         sendHtmlEmail(toEmail, subject, body);
-        log.info("Verification email dispatched to {}", toEmail);
+        log.info("OTP verification email dispatched to {}", toEmail);
     }
 
     @Async
-    public void sendPasswordResetEmail(String toEmail, String username, String token) {
-        String resetUrl = baseUrl + "/auth/reset-password?token=" + token;
-        String subject = "Hospital System — Password Reset Request";
-        String body = buildPasswordResetEmailBody(username, resetUrl);
+    public void sendPasswordResetEmail(String toEmail, String username, String otp) {
+        String subject = "Hospital System — Password Reset Code";
+        String body = buildPasswordResetEmailBody(username, otp);
         sendHtmlEmail(toEmail, subject, body);
-        log.info("Password reset email dispatched to {}", toEmail);
+        log.info("Password reset OTP email dispatched to {}", toEmail);
     }
 
     // -------------------------------------------------------------------------
     // HTML templates
     // -------------------------------------------------------------------------
 
-    private String buildVerificationEmailBody(String username, String verifyUrl) {
+    private String buildVerificationEmailBody(String username, String otp) {
         return """
                 <!DOCTYPE html>
                 <html lang="en">
@@ -72,7 +70,7 @@ public class EmailService {
                               <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:700;
                                          letter-spacing:-0.5px;">🏥 Hospital Management System</h1>
                               <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
-                                Authentication Service
+                                Email Verification
                               </p>
                             </td>
                           </tr>
@@ -84,29 +82,23 @@ public class EmailService {
                               </h2>
                               <p style="margin:0 0 24px;color:#4a5568;font-size:15px;line-height:1.6;">
                                 Thank you for registering with the Hospital Management System.
-                                Please verify your email address to activate your account and gain access.
+                                Use the verification code below to activate your account.
                               </p>
+                              <!-- OTP Box -->
                               <table cellpadding="0" cellspacing="0" style="margin:0 auto 32px;">
                                 <tr>
-                                  <td style="border-radius:8px;background:linear-gradient(135deg,#1a73e8,#0d47a1);">
-                                    <a href="%s"
-                                       style="display:inline-block;padding:14px 36px;
-                                              color:#ffffff;text-decoration:none;
-                                              font-size:15px;font-weight:600;border-radius:8px;">
-                                      ✓ Verify My Email
-                                    </a>
+                                  <td style="border-radius:12px;background:linear-gradient(135deg,#1a73e8,#0d47a1);
+                                              padding:24px 48px;text-align:center;">
+                                    <p style="margin:0 0 6px;color:rgba(255,255,255,0.8);font-size:13px;
+                                               font-weight:500;letter-spacing:1px;text-transform:uppercase;">Your verification code</p>
+                                    <span style="font-size:42px;font-weight:800;color:#ffffff;
+                                                 letter-spacing:10px;font-family:monospace;">%s</span>
                                   </td>
                                 </tr>
                               </table>
-                              <p style="margin:0 0 8px;color:#718096;font-size:13px;">
-                                Or copy and paste this link into your browser:
-                              </p>
-                              <p style="margin:0 0 24px;font-size:12px;color:#1a73e8;word-break:break-all;">
-                                %s
-                              </p>
                               <p style="margin:0;color:#a0aec0;font-size:12px;
                                          padding-top:24px;border-top:1px solid #e2e8f0;">
-                                ⏱ This link expires in <strong>24 hours</strong>.
+                                ⏱ This code expires in <strong>10 minutes</strong>.
                                 If you did not create an account, you can safely ignore this email.
                               </p>
                             </td>
@@ -126,10 +118,10 @@ public class EmailService {
                   </table>
                 </body>
                 </html>
-                """.formatted(username, verifyUrl, verifyUrl);
+                """.formatted(username, otp);
     }
 
-    private String buildPasswordResetEmailBody(String username, String resetUrl) {
+    private String buildPasswordResetEmailBody(String username, String otp) {
         return """
                 <!DOCTYPE html>
                 <html lang="en">
@@ -152,7 +144,7 @@ public class EmailService {
                               <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:700;
                                          letter-spacing:-0.5px;">🏥 Hospital Management System</h1>
                               <p style="margin:8px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">
-                                Password Reset Request
+                                Password Reset
                               </p>
                             </td>
                           </tr>
@@ -163,32 +155,25 @@ public class EmailService {
                                 Hello, %s
                               </h2>
                               <p style="margin:0 0 24px;color:#4a5568;font-size:15px;line-height:1.6;">
-                                We received a request to reset your password. Click the button below
-                                to choose a new password. If you didn't make this request, please
-                                ignore this email — your password will remain unchanged.
+                                We received a request to reset your password. Use the code below to
+                                proceed. If you didn’t make this request, you can safely ignore this email.
                               </p>
+                              <!-- OTP Box -->
                               <table cellpadding="0" cellspacing="0" style="margin:0 auto 32px;">
                                 <tr>
-                                  <td style="border-radius:8px;background:linear-gradient(135deg,#e53e3e,#c53030);">
-                                    <a href="%s"
-                                       style="display:inline-block;padding:14px 36px;
-                                              color:#ffffff;text-decoration:none;
-                                              font-size:15px;font-weight:600;border-radius:8px;">
-                                      🔒 Reset My Password
-                                    </a>
+                                  <td style="border-radius:12px;background:linear-gradient(135deg,#e53e3e,#c53030);
+                                              padding:24px 48px;text-align:center;">
+                                    <p style="margin:0 0 6px;color:rgba(255,255,255,0.8);font-size:13px;
+                                               font-weight:500;letter-spacing:1px;text-transform:uppercase;">Your reset code</p>
+                                    <span style="font-size:42px;font-weight:800;color:#ffffff;
+                                                 letter-spacing:10px;font-family:monospace;">%s</span>
                                   </td>
                                 </tr>
                               </table>
-                              <p style="margin:0 0 8px;color:#718096;font-size:13px;">
-                                Or copy and paste this link into your browser:
-                              </p>
-                              <p style="margin:0 0 24px;font-size:12px;color:#e53e3e;word-break:break-all;">
-                                %s
-                              </p>
                               <p style="margin:0;color:#a0aec0;font-size:12px;
                                          padding-top:24px;border-top:1px solid #e2e8f0;">
-                                ⏱ This link expires in <strong>24 hours</strong>.
-                                For security reasons, this link can only be used once.
+                                ⏱ This code expires in <strong>10 minutes</strong>.
+                                For security reasons, this code can only be used once.
                               </p>
                             </td>
                           </tr>
@@ -207,7 +192,7 @@ public class EmailService {
                   </table>
                 </body>
                 </html>
-                """.formatted(username, resetUrl, resetUrl);
+                """.formatted(username, otp);
     }
 
     // -------------------------------------------------------------------------
