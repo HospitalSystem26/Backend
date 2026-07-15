@@ -11,6 +11,11 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -23,45 +28,60 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                // Public
-                .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/actuator/health").permitAll()
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // Public
+                        .requestMatchers("/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
 
-                // Payment callbacks (webhooks from Flutterwave/Payaza - no JWT)
-                .requestMatchers("/api/v1/billing/payment/flutterwave/webhook").permitAll()
-                .requestMatchers("/api/v1/billing/payment/payaza/webhook").permitAll()
-                .requestMatchers("/api/v1/billing/payment/flutterwave/callback").permitAll()
-                .requestMatchers("/api/v1/billing/payment/payaza/callback").permitAll()
+                        // Payment callbacks (webhooks from Flutterwave/Payaza - no JWT)
+                        .requestMatchers("/api/v1/billing/payment/flutterwave/webhook").permitAll()
+                        .requestMatchers("/api/v1/billing/payment/payaza/webhook").permitAll()
+                        .requestMatchers("/api/v1/billing/payment/flutterwave/callback").permitAll()
+                        .requestMatchers("/api/v1/billing/payment/payaza/callback").permitAll()
 
-                // Internal invoice generation (called by appointment service)
-                .requestMatchers(HttpMethod.POST, "/api/v1/billing/generate-invoice").authenticated()
+                        // Internal invoice generation (called by appointment service)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/billing/generate-invoice").authenticated()
 
-                // Patient views own invoices and pays
-                .requestMatchers(HttpMethod.GET, "/api/v1/billing/my-invoices").hasRole("PATIENT")
-                .requestMatchers(HttpMethod.GET, "/api/v1/billing/invoices/{id}").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/v1/billing/invoices/{id}/pay/**").authenticated()
+                        // Patient views own invoices and pays
+                        .requestMatchers(HttpMethod.GET, "/api/v1/billing/my-invoices").hasRole("PATIENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/billing/invoices/{id}").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/billing/invoices/{id}/pay/**").authenticated()
 
-                // Doctor sees their billing
-                .requestMatchers(HttpMethod.GET, "/api/v1/billing/doctor/**").hasAnyRole("DOCTOR", "ADMIN")
+                        // Doctor sees their billing
+                        .requestMatchers(HttpMethod.GET, "/api/v1/billing/doctor/**").hasAnyRole("DOCTOR", "ADMIN")
 
-                // AI features
-                .requestMatchers(HttpMethod.POST, "/api/v1/billing/invoices/{id}/ai/**").authenticated()
+                        // AI features
+                        .requestMatchers(HttpMethod.POST, "/api/v1/billing/invoices/{id}/ai/**").authenticated()
 
-                // PDF download
-                .requestMatchers(HttpMethod.GET, "/api/v1/billing/invoices/{id}/pdf").authenticated()
+                        // PDF download
+                        .requestMatchers(HttpMethod.GET, "/api/v1/billing/invoices/{id}/pdf").authenticated()
 
-                // Admin only
-                .requestMatchers("/api/v1/billing/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/invoices/{id}/waive").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/invoices/{id}/discount").hasRole("ADMIN")
+                        // Admin only
+                        .requestMatchers("/api/v1/billing/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/invoices/{id}/waive").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/invoices/{id}/discount").hasRole("ADMIN")
 
-                .anyRequest().authenticated()
-            )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                        .anyRequest().authenticated()
+                )
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of("http://localhost:3000"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 }

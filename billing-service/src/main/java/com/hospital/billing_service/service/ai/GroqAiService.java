@@ -169,8 +169,10 @@ public class GroqAiService {
                                 "You are a medical billing AI assistant. Be accurate, professional, and patient-friendly when explaining charges."),
                         Map.of("role", "user", "content", userPrompt)
                 ),
-                "max_tokens", 1024,
-                "temperature", 0.5
+                "max_tokens", 4024,
+                "temperature", 0.5,
+                "reasoning_effort", "none"
+
         );
 
         try {

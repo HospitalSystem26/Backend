@@ -179,8 +179,9 @@ public class GroqAiService {
                                 "You are a medical AI assistant for a hospital management system. Be accurate, professional, and concise."),
                         Map.of("role", "user", "content", userPrompt)
                 ),
-                "max_tokens", 1024,
-                "temperature", 0.4
+                "max_tokens", 4096,
+                "temperature", 0.4,
+                "reasoning_effort", "none"   // ← strips <think> reasoning from content entirely
         );
 
         try {
@@ -194,7 +195,7 @@ public class GroqAiService {
         } catch (Exception e) {
             log.error("Groq API call failed: {}", e.getMessage());
         }
-        return "AI service temporarily unavailable.";
+        return null;
     }
 
     private String parseJsonResponse(String raw, String fallback) {
