@@ -1,0 +1,12 @@
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\config\KafkaConsumerConfig.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\controller\NotificationLogController.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\domain\entity\AppointmentEvent.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\domain\entity\BillGeneratedEvent.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\domain\entity\NotificationLog.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\domain\enums\NotificationStatus.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\listener\AppointmentEventListener.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\listener\BillGeneratedEventListener.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\NotificationServiceApplication.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\repository\NotificationLogRepository.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\service\EmailService.java
+C:\Users\chibu\OneDrive\Documents\GitHub\Backend\notification-service\src\main\java\com\example\notification_service\service\NotificationService.java
