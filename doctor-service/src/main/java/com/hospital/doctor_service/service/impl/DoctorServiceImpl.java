@@ -68,6 +68,8 @@ public class DoctorServiceImpl implements DoctorService {
                 .hospitalAffiliation(req.getHospitalAffiliation())
                 .consultationAddress(req.getConsultationAddress())
                 .slotDurationMinutes(req.getSlotDurationMinutes() != null ? req.getSlotDurationMinutes() : 30)
+                .status(DoctorStatus.ACTIVE)
+                .deleted(false)
                 .build();
 
         return toResponse(doctorRepository.save(doctor));

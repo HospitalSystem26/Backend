@@ -36,6 +36,7 @@ public class BillingServiceImpl implements BillingService {
     private final PayazaService payazaService;
     private final GroqAiService groqAiService;
     private final PdfService pdfService;
+    private final com.hospital.billing_service.event.BillGeneratedEventPublisher billGeneratedEventPublisher;
 
     @Value("${billing.vat.percentage:7.5}")
     private double vatPercentage;
@@ -74,6 +75,7 @@ public class BillingServiceImpl implements BillingService {
                 .build();
 
         Invoice saved = invoiceRepository.save(invoice);
+        billGeneratedEventPublisher.publishBillGenerated(saved);
         log.info("Invoice generated: {} for appointment {}", saved.getInvoiceNumber(), req.getAppointmentId());
         return toResponse(saved);
     }

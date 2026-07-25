@@ -50,10 +50,21 @@ public class JwtUtil {
         return extractClaim(token, claims -> claims.get("type", String.class));
     }
 
-    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        return resolver.apply(Jwts.parserBuilder()
+    /**
+     * Parse the token and return the full Claims body.
+     * The caller is responsible for catching JJWT exceptions
+     * (ExpiredJwtException, SignatureException, MalformedJwtException, etc.).
+     * Prefer this over calling extractClaim() multiple times to avoid
+     * re-parsing the token on every field access.
+     */
+    public Claims extractAllClaims(String token) {
+        return Jwts.parserBuilder()
                 .setSigningKey(getSigningKey()).build()
-                .parseClaimsJws(token).getBody());
+                .parseClaimsJws(token).getBody();
+    }
+
+    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
+        return resolver.apply(extractAllClaims(token));
     }
 
     private Key getSigningKey() {

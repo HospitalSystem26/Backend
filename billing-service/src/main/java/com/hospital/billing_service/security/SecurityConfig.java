@@ -59,8 +59,8 @@ public class SecurityConfig {
                         // PDF download
                         .requestMatchers(HttpMethod.GET, "/api/v1/billing/invoices/{id}/pdf").authenticated()
 
-                        // Admin only
-                        .requestMatchers("/api/v1/billing/admin/**").hasRole("ADMIN")
+                        // Admin and Receptionist
+                        .requestMatchers("/api/v1/billing/admin/**").hasAnyRole("ADMIN", "RECEPTIONIST")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/invoices/{id}/waive").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/billing/invoices/{id}/discount").hasRole("ADMIN")
 
@@ -74,7 +74,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000"));
+        config.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);

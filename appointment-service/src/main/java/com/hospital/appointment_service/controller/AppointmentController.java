@@ -130,9 +130,11 @@ public class AppointmentController {
 
     @PatchMapping("/{id}/complete")
     @Operation(summary = "Mark appointment as completed (DOCTOR or ADMIN)")
-    public ResponseEntity<ApiResponse<AppointmentResponse>> completeAppointment(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<AppointmentResponse>> completeAppointment(
+            @PathVariable UUID id,
+            @RequestHeader("Authorization") String authHeader) {
         return ResponseEntity.ok(ApiResponse.success("Appointment completed — invoice generation triggered",
-                appointmentService.completeAppointment(id)));
+                appointmentService.completeAppointment(id, authHeader)));
     }
 
     @PatchMapping("/{id}/no-show")

@@ -269,6 +269,56 @@ public class AuthService {
     }
 
     // -------------------------------------------------------------------------
+    // Get All Users (Admin)
+    // -------------------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public java.util.List<UserSummaryDTO> getAllUserSummaries() {
+        return userRepository.findAll().stream()
+                .map(user -> new UserSummaryDTO(
+                        user.getId(),
+                        user.getUsername(),
+                        user.getEmail(),
+                        user.getRole(),
+                        user.isEnabled(),
+                        user.getCreatedAt()
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public UserSummaryDTO getUserById(UUID id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + id));
+        return new UserSummaryDTO(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getRole(),
+                user.isEnabled(),
+                user.getCreatedAt()
+        );
+    }
+
+    @Transactional
+    public UserSummaryDTO updateUserStatus(UUID id, boolean enabled) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with ID: " + id));
+        user.setEnabled(enabled);
+        User updated = userRepository.save(user);
+        log.info("Updated user status: id={}, enabled={}", id, enabled);
+        return new UserSummaryDTO(
+                updated.getId(),
+                updated.getUsername(),
+                updated.getEmail(),
+                updated.getRole(),
+                updated.isEnabled(),
+                updated.getCreatedAt()
+        );
+    }
+
+
+    // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
 

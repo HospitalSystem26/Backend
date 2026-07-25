@@ -45,15 +45,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String role  = jwtUtil.extractRole(token);
                 String userId = jwtUtil.extractUserId(token);
 
-                List<SimpleGrantedAuthority> authorities =
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role));
+                if (role != null) {
+                    String authority = role.startsWith("ROLE_") ? role : "ROLE_" + role;
+                    List<SimpleGrantedAuthority> authorities =
+                            List.of(new SimpleGrantedAuthority(authority));
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(email, userId, authorities);
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(email, userId, authorities);
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-                log.debug("JWT authenticated user={} role={} path={}", email, role, request.getRequestURI());
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    log.debug("JWT authenticated user={} role={} authority={} path={}", email, role, authority, request.getRequestURI());
+                }
             }
         }
 

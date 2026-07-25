@@ -163,9 +163,9 @@ class AppointmentServiceTest {
                 .thenReturn(Optional.of(sampleAppointment));
         when(appointmentRepository.save(any())).thenReturn(sampleAppointment);
 
-        appointmentService.completeAppointment(sampleAppointment.getId());
+        appointmentService.completeAppointment(sampleAppointment.getId(), "dummy_token");
 
-        verify(billingServiceClient, times(1)).triggerInvoiceGeneration(any());
+        verify(billingServiceClient, times(1)).triggerInvoiceGeneration(any(), any());
         verify(notificationServiceClient, times(1)).sendAppointmentCompleted(any());
     }
 }

@@ -158,4 +158,41 @@ public class AuthController {
         UserInfoResponse userInfo = authService.getCurrentUser(email);
         return ResponseEntity.ok(userInfo);
     }
+
+    /**
+     * GET /auth/users
+     * Returns all registered users (Admin only).
+     * Uses UserSummaryDTO to avoid exposing sensitive fields.
+     */
+    @GetMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<java.util.List<UserSummaryDTO>> getAllUsers() {
+        log.info("GET /auth/users");
+        return ResponseEntity.ok(authService.getAllUserSummaries());
+    }
+
+    /**
+     * GET /auth/users/{id}
+     * Returns a specific user by ID (Admin only).
+     */
+    @GetMapping("/users/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserSummaryDTO> getUserById(@PathVariable java.util.UUID id) {
+        log.info("GET /auth/users/{}", id);
+        return ResponseEntity.ok(authService.getUserById(id));
+    }
+
+    /**
+     * PATCH /auth/users/{id}/status
+     * Enables or disables a user account (Admin only).
+     */
+    @PatchMapping("/users/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UserSummaryDTO> updateUserStatus(
+            @PathVariable java.util.UUID id,
+            @RequestBody UserStatusRequest request) {
+        log.info("PATCH /auth/users/{}/status — enabled={}", id, request.enabled());
+        return ResponseEntity.ok(authService.updateUserStatus(id, request.enabled()));
+    }
 }
+

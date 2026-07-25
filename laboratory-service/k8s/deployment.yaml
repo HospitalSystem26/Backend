@@ -18,27 +18,33 @@ spec:
       containers:
         - name: laboratory-service
           image: hospital/laboratory-service:latest
-          imagePullPolicy: Always
+          imagePullPolicy: Never
           ports:
-            - containerPort: 8083
+            - containerPort: 8080
           env:
-            - name: DB_USERNAME
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "lab_db"
+            - name: DB_USER
               valueFrom:
                 secretKeyRef:
                   name: lab-service-secrets
-                  key: DB_USERNAME
+                  key: db-username
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: lab-service-secrets
-                  key: DB_PASSWORD
+                  key: db-password
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: lab-service-secrets
-                  key: JWT_SECRET
-            - name: DB_URL
-              value: "jdbc:mysql://mysql-service:3306/lab_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC"
+                  name: hospital-jwt-secret
+                  key: jwt-secret
           resources:
             requests:
               cpu: "250m"
@@ -49,12 +55,12 @@ spec:
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
-              port: 8083
+              port: 8080
             initialDelaySeconds: 30
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
-              port: 8083
+              port: 8080
             initialDelaySeconds: 60
             periodSeconds: 20

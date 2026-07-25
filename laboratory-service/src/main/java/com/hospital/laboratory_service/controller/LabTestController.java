@@ -40,7 +40,7 @@ public class LabTestController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('DOCTOR', 'ADMIN', 'NURSE')")
+    @PreAuthorize("hasAnyRole('DOCTOR', 'ADMIN', 'NURSE', 'LAB_TECHNICIAN')")
     public ResponseEntity<Page<LabTestResponse>> getAllLabTests(
             @RequestParam(required = false) TestStatus status,
             Pageable pageable) {
@@ -48,7 +48,7 @@ public class LabTestController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('DOCTOR', 'ADMIN', 'NURSE', 'PATIENT')")
+    @PreAuthorize("hasAnyRole('DOCTOR', 'ADMIN', 'NURSE', 'PATIENT', 'LAB_TECHNICIAN')")
     public ResponseEntity<LabTestResponse> getLabTestById(@PathVariable UUID id) {
         return ResponseEntity.ok(labTestService.getLabTestById(id));
     }

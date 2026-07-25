@@ -20,7 +20,7 @@ public interface AppointmentService {
 
     // Status transitions
     AppointmentResponse confirmAppointment(UUID id);
-    AppointmentResponse completeAppointment(UUID id);
+    AppointmentResponse completeAppointment(UUID id, String authorizationHeader);
     AppointmentResponse markNoShow(UUID id);
 
     // Notes & summary

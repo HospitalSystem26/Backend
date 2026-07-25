@@ -8,6 +8,8 @@ import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.Map;
 
@@ -24,13 +26,15 @@ public class BillingServiceClient {
     /**
      * Fires an invoice generation request to the Billing Service
      * when an appointment is marked as COMPLETED.
-     * Runs async so it never blocks the appointment response.
+     * Forwards the caller's JWT so billing-service can authenticate the request.
      */
-    @Async
-    public void triggerInvoiceGeneration(Appointment appointment) {
+    public void triggerInvoiceGeneration(Appointment appointment, String authorizationHeader) {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            if (authorizationHeader != null) {
+                headers.set("Authorization", authorizationHeader);
+            }
 
             Map<String, Object> body = Map.of(
                     "appointmentId",  appointment.getId().toString(),
@@ -55,3 +59,4 @@ public class BillingServiceClient {
         }
     }
 }
+

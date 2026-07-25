@@ -41,6 +41,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final NotificationServiceClient notificationServiceClient;
     private final BillingServiceClient billingServiceClient;
     private final GroqAiService groqAiService;
+    private final com.hospital.appointment_service.event.AppointmentEventPublisher appointmentEventPublisher;
 
     @Value("${appointment.cancellation.window.hours:24}")
     private int cancellationWindowHours;
@@ -113,8 +114,9 @@ public class AppointmentServiceImpl implements AppointmentService {
         // 6. Predict cancellation risk async
         calculateAndSetCancellationRisk(saved, patientId);
 
-        // 7. Notify patient (async)
+        // 7. Notify patient (async HTTP + Kafka)
         notificationServiceClient.sendAppointmentConfirmation(saved);
+        appointmentEventPublisher.publishAppointmentCreated(saved);
 
         log.info("Appointment booked: id={} patient={} doctor={} date={}",
                 saved.getId(), patientName, doctorName, req.getAppointmentDate());
@@ -164,6 +166,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         Appointment saved = appointmentRepository.save(appt);
         notificationServiceClient.sendAppointmentCancellation(saved);
+        appointmentEventPublisher.publishAppointmentCancelled(saved);
 
         return toResponse(saved);
     }
@@ -213,13 +216,13 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
-    public AppointmentResponse completeAppointment(UUID id) {
+    public AppointmentResponse completeAppointment(UUID id, String authorizationHeader) {
         Appointment appt = findOrThrow(id);
         appt.setStatus(AppointmentStatus.COMPLETED);
         Appointment saved = appointmentRepository.save(appt);
 
-        // Trigger billing and notify patient (both async)
-        billingServiceClient.triggerInvoiceGeneration(saved);
+        // Trigger billing (with auth) and notify patient
+        billingServiceClient.triggerInvoiceGeneration(saved, authorizationHeader);
         notificationServiceClient.sendAppointmentCompleted(saved);
 
         return toResponse(saved);

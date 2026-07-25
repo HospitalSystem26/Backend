@@ -48,6 +48,9 @@ public class NotificationLog {
     @Column(length = 1000)
     private String errorMessage;
 
+    @Column(nullable = false)
+    private boolean isRead = false;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 
