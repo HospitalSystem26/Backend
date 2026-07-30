@@ -1,0 +1,1814 @@
+﻿# ============================================================
+# File: 00-namespace.yaml
+# ============================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hospital-system
+  labels:
+    name: hospital-system
+
+
+---
+
+# ============================================================
+# File: 01-shared-jwt-secret.yaml
+# ============================================================
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hospital-jwt-secret
+  namespace: hospital-system
+  labels:
+    app.kubernetes.io/part-of: hospital-system
+    app.kubernetes.io/managed-by: manual
+type: Opaque
+stringData:
+  # Shared JWT signing key used by ALL hospital microservices.
+  # All services that validate Bearer tokens must reference THIS secret.
+  # Do NOT duplicate or override this value in individual service secrets.
+  # IMPORTANT: Replace this with the real secret from Amos before deploying.
+  jwt-secret: "bXlIb3NwaXRhbEFwcDIwMjRTdXBlclNlY3JldEpXVEtleUZvckF1dGhTZXJ2aWNlMTIz"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: hospital-system
+  labels:
+    app: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.2-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 6379
+              name: redis
+          args:
+            - redis-server
+            - --save ""          # Disable persistence (in-memory only â€” fine for session cache)
+            - --loglevel warning
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "100m"
+              memory: "512Mi"
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  # Service name MUST be "redis-service" â€” this is what doctor-service
+  # and appointment-service reference in their ConfigMaps (SPRING_DATA_REDIS_HOST)
+  name: redis-service
+  namespace: hospital-system
+  labels:
+    app: redis
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      protocol: TCP
+      port: 6379
+      targetPort: 6379
+
+
+---
+
+# ============================================================
+# File: deployment.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka
+  namespace: hospital-system
+  labels:
+    app: kafka
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka
+  template:
+    metadata:
+      labels:
+        app: kafka
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: kafka
+          # Kafka uses a public image from Docker Hub, no ECR needed
+          image: confluentinc/cp-kafka:7.6.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9092
+              name: client
+            - containerPort: 9093
+              name: controller
+          env:
+            - name: KAFKA_NODE_ID
+              value: "1"
+            - name: KAFKA_PROCESS_ROLES
+              value: "broker,controller"
+            - name: KAFKA_LISTENERS
+              value: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093"
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: "PLAINTEXT://kafka:9092"
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: "CONTROLLER"
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: "1@kafka:9093"
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT"
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: "PLAINTEXT"
+            - name: CLUSTER_ID
+              value: "MkU3OEVBNTcwNTJENDM2Qk"
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "1Gi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+
+
+---
+
+# ============================================================
+# File: service.yaml
+# ============================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: hospital-system
+  labels:
+    app: kafka
+spec:
+  type: ClusterIP
+  selector:
+    app: kafka
+  ports:
+    - name: client
+      protocol: TCP
+      port: 9092
+      targetPort: 9092
+    - name: controller
+      protocol: TCP
+      port: 9093
+      targetPort: 9093
+
+
+---
+
+# ============================================================
+# File: configmap-and-secret.yaml
+# ============================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-service-config
+  namespace: hospital-system
+  labels:
+    app: authentication-service
+data:
+  MAIL_HOST: "smtp.gmail.com"
+  MAIL_PORT: "587"
+  # IMPORTANT: Update to your real EKS load balancer / ingress URL after cluster is provisioned
+  APP_BASE_URL: "http://REPLACE_WITH_YOUR_EKS_LB_URL"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: auth-service-secrets
+  namespace: hospital-system
+  labels:
+    app: authentication-service
+type: Opaque
+stringData:
+  # IMPORTANT: Replace with real credentials from Amos before deploying
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+  mail-username: "anyiafavour15@gmail.com"
+  mail-password: "vipr mdnb ckrt dqez"
+
+
+---
+
+# ============================================================
+# File: deployment.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authentication-service
+  namespace: hospital-system
+  labels:
+    app: authentication-service
+    version: v1
+    component: auth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: authentication-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: authentication-service
+        version: v1
+    spec:
+      containers:
+        - name: authentication-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/authentication-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+              value: "5"
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "auth_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: db-password
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+            - name: MAIL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: mail-username
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: mail-password
+            - name: MAIL_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: auth-service-config
+                  key: MAIL_HOST
+            - name: MAIL_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: auth-service-config
+                  key: MAIL_PORT
+            - name: APP_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: auth-service-config
+                  key: APP_BASE_URL
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 120
+            periodSeconds: 20
+            failureThreshold: 5
+      restartPolicy: Always
+
+
+---
+
+# ============================================================
+# File: service.yaml
+# ============================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: authentication-service
+  namespace: hospital-system
+  labels:
+    app: authentication-service
+spec:
+  type: ClusterIP
+  selector:
+    app: authentication-service
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patient-service
+  namespace: hospital-system
+  labels:
+    app: patient-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: patient-service
+  template:
+    metadata:
+      labels:
+        app: patient-service
+    spec:
+      containers:
+        - name: patient-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/patient-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: patient-service-config
+                  key: server-port
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "patient_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: patient-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: patient-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: patient-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: patient-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: patient-service-hpa
+  namespace: hospital-system
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: patient-service
+  minreplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: patient-service-config
+  namespace: hospital-system
+data:
+  server-port: "8080"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: patient-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username:  "root"
+  db-password:  "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doctor-service
+  namespace: hospital-system
+  labels:
+    app: doctor-service
+    version: v1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: doctor-service
+  template:
+    metadata:
+      labels:
+        app: doctor-service
+    spec:
+      containers:
+        - name: doctor-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/doctor-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "doctor_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: groq-api-key
+            - name: CLOUDINARY_CLOUD_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: cloudinary-cloud-name
+            - name: CLOUDINARY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: cloudinary-api-key
+            - name: CLOUDINARY_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: cloudinary-api-secret
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: doctor-service-config
+                  key: redis-host
+            - name: SERVICES_PATIENT_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: doctor-service-config
+                  key: patient-service-url
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doctor-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: doctor-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: doctor-service-hpa
+  namespace: hospital-system
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: doctor-service
+  minreplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: doctor-service-config
+  namespace: hospital-system
+data:
+  redis-host: "redis-service"
+  patient-service-url: "http://patient-service:8080"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: doctor-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+  groq-api-key: "YOUR_GROQ_API_KEY_PLACEHOLDER"
+  cloudinary-cloud-name: "dfvlcaamu"
+  cloudinary-api-key: "463447266857464"
+  cloudinary-api-secret: "AIwqDiocTA-6iN8WZpq9i3hoCTs"
+
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pharmacy-service
+  namespace: hospital-system
+  labels:
+    app: pharmacy-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pharmacy-service
+  template:
+    metadata:
+      labels:
+        app: pharmacy-service
+    spec:
+      containers:
+        - name: pharmacy-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/pharmacy-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "pharmacy_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: pharmacy-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pharmacy-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pharmacy-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: pharmacy-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pharmacy-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: laboratory-service
+  namespace: hospital-system
+  labels:
+    app: laboratory-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: laboratory-service
+  template:
+    metadata:
+      labels:
+        app: laboratory-service
+    spec:
+      containers:
+        - name: laboratory-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/laboratory-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "lab_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: lab-service-secrets
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lab-service-secrets
+                  key: db-password
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: laboratory-service
+  namespace: hospital-system
+  labels:
+    app: laboratory-service
+spec:
+  type: ClusterIP
+  selector:
+    app: laboratory-service
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lab-service-secrets
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appointment-service
+  namespace: hospital-system
+  labels:
+    app: appointment-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: appointment-service
+  template:
+    metadata:
+      labels:
+        app: appointment-service
+    spec:
+      containers:
+        - name: appointment-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/appointment-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "appointment_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: appointment-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: appointment-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: appointment-service-secret
+                  key: groq-api-key
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: appointment-service-config
+                  key: redis-host
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: appointment-service-config
+                  key: kafka-bootstrap-servers
+            - name: SERVICES_DOCTOR_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: appointment-service-config
+                  key: doctor-service-url
+            - name: SERVICES_PATIENT_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: appointment-service-config
+                  key: patient-service-url
+            - name: SERVICES_NOTIFICATION_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: appointment-service-config
+                  key: notification-service-url
+            - name: SERVICES_BILLING_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: appointment-service-config
+                  key: billing-service-url
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appointment-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: appointment-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: appointment-service-hpa
+  namespace: hospital-system
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: appointment-service
+  minreplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: appointment-service-config
+  namespace: hospital-system
+data:
+  redis-host: "redis-service"
+  kafka-bootstrap-servers: "kafka:9092"
+  doctor-service-url: "http://doctor-service:8080"
+  patient-service-url: "http://patient-service:8080"
+  notification-service-url: "http://notification-service:8080"
+  billing-service-url: "http://billing-service:8080"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: appointment-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+  groq-api-key: "YOUR_GROQ_API_KEY_PLACEHOLDER"
+
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-service
+  namespace: hospital-system
+  labels:
+    app: billing-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billing-service
+  template:
+    metadata:
+      labels:
+        app: billing-service
+    spec:
+      containers:
+        - name: billing-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/billing-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "billing_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+            - name: FLUTTERWAVE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: flutterwave-secret-key
+            - name: PAYAZA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: payaza-api-key
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: billing-service-secret
+                  key: groq-api-key
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-service-config
+                  key: kafka-bootstrap-servers
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-service-config
+                  key: redis-host
+            - name: SERVICES_NOTIFICATION_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-service-config
+                  key: notification-service-url
+            - name: FLUTTERWAVE_REDIRECT_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-service-config
+                  key: flutterwave-redirect-url
+            - name: PAYAZA_REDIRECT_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-service-config
+                  key: payaza-redirect-url
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: billing-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billing-service-config
+  namespace: hospital-system
+data:
+  kafka-bootstrap-servers: "kafka:9092"
+  redis-host: "redis-service"
+  # âš ï¸  After EKS cluster is up, replace REPLACE_WITH_ALB_URL with your actual ALB URL
+  # Get it with: kubectl get ingress hospital-ingress -n hospital-system
+  notification-service-url: "http://notification-service:8080"
+  flutterwave-redirect-url: "http://REPLACE_WITH_ALB_URL/api/v1/billing/payment/flutterwave/callback"
+  payaza-redirect-url: "http://REPLACE_WITH_ALB_URL/api/v1/billing/payment/payaza/callback"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: billing-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+  flutterwave-secret-key: "FLWSECK-62bee15c153c0d39b9964e846e2ef88b-19f2b59384bvt-X"
+  payaza-api-key: "REPLACE_WITH_PAYAZA_API_KEY"
+  groq-api-key: "YOUR_GROQ_API_KEY_PLACEHOLDER"
+
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: hospital-system
+  labels:
+    app: notification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+        - name: notification-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/notification-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: notification-service-config
+                  key: server-port
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "notification_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: notification-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: notification-service-secret
+                  key: db-password
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: notification-service-config
+                  key: kafka-bootstrap-servers
+            - name: MAIL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: notification-service-secret
+                  key: mail-username
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: notification-service-secret
+                  key: mail-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notification-service-hpa
+  namespace: hospital-system
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notification-service
+  minreplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notification-service-config
+  namespace: hospital-system
+data:
+  server-port: "8080"
+  kafka-bootstrap-servers: "kafka:9092"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: notification-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+  mail-username: "anyiafavour15@gmail.com"
+  mail-password: "vipr mdnb ckrt dqez"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admissions-service
+  namespace: hospital-system
+  labels:
+    app: admissions-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: admissions-service
+  template:
+    metadata:
+      labels:
+        app: admissions-service
+    spec:
+      containers:
+        - name: admissions-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/admissions-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "admissions_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: admissions-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: admissions-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admissions-service
+  namespace: hospital-system
+  labels:
+    app: admissions-service
+spec:
+  type: ClusterIP
+  selector:
+    app: admissions-service
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: admissions-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-service
+  namespace: hospital-system
+  labels:
+    app: inventory-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inventory-service
+  template:
+    metadata:
+      labels:
+        app: inventory-service
+    spec:
+      containers:
+        - name: inventory-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/inventory-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "inventory_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+  namespace: hospital-system
+  labels:
+    app: inventory-service
+spec:
+  type: ClusterIP
+  selector:
+    app: inventory-service
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: inventory-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+
+
+---
+
+# ============================================================
+# File: all-in-one.yaml
+# ============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: hospital-system
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "100m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 20
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: hospital-system
+  labels:
+    app: frontend
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80
+
+
+---
+
+# ============================================================
+# File: ingress.yaml
+# ============================================================
+# ============================================================
+# AWS ALB Ingress for Hospital System
+# ============================================================
+#
+# Prerequisites (one-time setup):
+#   1. Install AWS Load Balancer Controller on your EKS cluster:
+#      https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html
+#
+#      Quick install:
+#      helm repo add eks https://aws.github.io/eks-charts
+#      helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+#        -n kube-system \
+#        --set clusterName=hospital-system \
+#        --set serviceAccountName=aws-load-balancer-controller
+#
+# How this Ingress works:
+#   All traffic enters through a single AWS ALB (Application Load Balancer).
+#   The ALB routes to the correct backend service based on URL path prefix:
+#
+#   /api/auth/*          â†’ authentication-service:8080
+#   /api/pharmacy/*      â†’ pharmacy-service:8080
+#   /api/lab/*           â†’ laboratory-service:8080
+#   /api/patients/*      â†’ patient-service:8080
+#   /api/doctors/*       â†’ doctor-service:8080
+#   /api/appointments/*  â†’ appointment-service:8080
+#   /api/billing/*       â†’ billing-service:8080
+#   /api/notifications/* â†’ notification-service:8080
+#   /api/admissions/*    â†’ admissions-service:8080
+#   /api/inventory/*     â†’ inventory-service:8080
+#   /*  (everything else) â†’ frontend:80  (React SPA)
+#
+# After deploying, get your ALB URL:
+#   kubectl get ingress hospital-ingress -n hospital-system
+#   (it will show an ADDRESS like: xxxxx.us-east-1.elb.amazonaws.com)
+#
+# âš ï¸ IMPORTANT: Update the frontend's api.ts to use this ALB URL
+#    instead of localhost:808x â€” see notes at the bottom.
+# ============================================================
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hospital-ingress
+  namespace: hospital-system
+  labels:
+    app.kubernetes.io/part-of: hospital-system
+  annotations:
+    # Use AWS ALB
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+
+    # Health check settings (must match actuator path)
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "10"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+
+    # CORS â€” allows the frontend to call backend APIs cross-origin
+    alb.ingress.kubernetes.io/load-balancer-attributes: routing.http.preserve_host_header.enabled=true
+
+    # Optional: enable HTTPS once you have a cert (comment out for plain HTTP first)
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:<REGION>:<ACCOUNT_ID>:certificate/<CERT_ID>
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"
+spec:
+  rules:
+    - http:
+        paths:
+          # â”€â”€ Auth Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping("/auth")
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: authentication-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Appointment Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping("/api/v1/appointments")
+          - path: /api/v1/appointments
+            pathType: Prefix
+            backend:
+              service:
+                name: appointment-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Billing Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping("/api/v1/billing")
+          - path: /api/v1/billing
+            pathType: Prefix
+            backend:
+              service:
+                name: billing-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Doctor Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping("/api/v1/doctors")
+          - path: /api/v1/doctors
+            pathType: Prefix
+            backend:
+              service:
+                name: doctor-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Patient Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping({"/patients", "/api/v1/patients"})
+          - path: /api/v1/patients
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-service
+                port:
+                  number: 8080
+
+          - path: /patients
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Laboratory Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping("/labtests")
+          - path: /labtests
+            pathType: Prefix
+            backend:
+              service:
+                name: laboratory-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Pharmacy Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping("/medicines")
+          - path: /medicines
+            pathType: Prefix
+            backend:
+              service:
+                name: pharmacy-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Notification Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @GetMapping({"/notifications/logs", "/api/v1/notifications/logs"})
+          - path: /api/v1/notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          - path: /notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Admissions Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping({"/admissions", "/api/v1/admissions"})
+          - path: /api/v1/admissions
+            pathType: Prefix
+            backend:
+              service:
+                name: admissions-service
+                port:
+                  number: 8080
+
+          - path: /admissions
+            pathType: Prefix
+            backend:
+              service:
+                name: admissions-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Inventory Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Controller: @RequestMapping({"/inventory", "/api/v1/inventory"})
+          - path: /api/v1/inventory
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 8080
+
+          - path: /inventory
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Actuator health (used by ALB health checks) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          - path: /actuator
+            pathType: Prefix
+            backend:
+              service:
+                name: authentication-service
+                port:
+                  number: 8080
+
+          # â”€â”€ Frontend (catch-all â€” MUST be last) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          # Everything else (/, /dashboard, /login, etc.) â†’ React SPA
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+
+
+
+---
+
