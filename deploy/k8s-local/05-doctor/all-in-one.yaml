@@ -1,0 +1,148 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doctor-service
+  namespace: hospital-system
+  labels:
+    app: doctor-service
+    version: v1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: doctor-service
+  template:
+    metadata:
+      labels:
+        app: doctor-service
+    spec:
+      containers:
+        - name: doctor-service
+          image: fave123/hospital-doctor-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "doctor_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: db-password
+            - name: APPLICATION_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: groq-api-key
+            - name: CLOUDINARY_CLOUD_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: cloudinary-cloud-name
+            - name: CLOUDINARY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: cloudinary-api-key
+            - name: CLOUDINARY_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: doctor-service-secret
+                  key: cloudinary-api-secret
+            - name: SPRING_DATA_REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: doctor-service-config
+                  key: redis-host
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 150
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 120
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doctor-service
+  namespace: hospital-system
+spec:
+  selector:
+    app: doctor-service
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: doctor-service-hpa
+  namespace: hospital-system
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: doctor-service
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: doctor-service-config
+  namespace: hospital-system
+data:
+  redis-host: "redis-service"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: doctor-service-secret
+  namespace: hospital-system
+type: Opaque
+stringData:
+  db-username: "root"
+  db-password: "hkuieEZaFvFIsZiXjNEWHBZJyZdUsXbG"
+  groq-api-key: "YOUR_GROQ_API_KEY_PLACEHOLDER"
+  cloudinary-cloud-name: "dfvlcaamu"
+  cloudinary-api-key: "463447266857464"
+  cloudinary-api-secret: "AIwqDiocTA-6iN8WZpq9i3hoCTs"

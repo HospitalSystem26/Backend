@@ -42,9 +42,11 @@ public class SecurityConfig {
                         .accessDeniedHandler(jwtAccessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        // GET endpoints — any authenticated user
+                        // Kubernetes liveness/readiness probes -- must be reachable without auth
+                        .requestMatchers("/actuator", "/actuator/**").permitAll()
+                        // GET endpoints -- any authenticated user
                         .requestMatchers(HttpMethod.GET, "/medicines/**").authenticated()
-                        // POST/PUT/DELETE — handled by @PreAuthorize at controller level, but require authentication here
+                        // POST/PUT/DELETE -- handled by @PreAuthorize at controller level, but require authentication here
                         .requestMatchers(HttpMethod.POST, "/medicines/**").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/medicines/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/medicines/**").authenticated()
@@ -58,7 +60,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://localhost:5173"));
+        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
         configuration.setAllowCredentials(true);

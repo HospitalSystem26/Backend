@@ -1,0 +1,221 @@
+# ============================================================
+# AWS ALB Ingress for Hospital System
+# ============================================================
+#
+# Prerequisites (one-time setup):
+#   1. Install AWS Load Balancer Controller on your EKS cluster:
+#      https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html
+#
+#      Quick install:
+#      helm repo add eks https://aws.github.io/eks-charts
+#      helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
+#        -n kube-system \
+#        --set clusterName=hospital-system \
+#        --set serviceAccountName=aws-load-balancer-controller
+#
+# How this Ingress works:
+#   All traffic enters through a single AWS ALB (Application Load Balancer).
+#   The ALB routes to the correct backend service based on URL path prefix:
+#
+#   /api/auth/*          → authentication-service:8080
+#   /api/pharmacy/*      → pharmacy-service:8080
+#   /api/lab/*           → laboratory-service:8080
+#   /api/patients/*      → patient-service:8080
+#   /api/doctors/*       → doctor-service:8080
+#   /api/appointments/*  → appointment-service:8080
+#   /api/billing/*       → billing-service:8080
+#   /api/notifications/* → notification-service:8080
+#   /api/admissions/*    → admissions-service:8080
+#   /api/inventory/*     → inventory-service:8080
+#   /*  (everything else) → frontend:80  (React SPA)
+#
+# After deploying, get your ALB URL:
+#   kubectl get ingress hospital-ingress -n hospital-system
+#   (it will show an ADDRESS like: xxxxx.us-east-1.elb.amazonaws.com)
+#
+# ⚠️ IMPORTANT: Update the frontend's api.ts to use this ALB URL
+#    instead of localhost:808x — see notes at the bottom.
+# ============================================================
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hospital-ingress
+  namespace: hospital-system
+  labels:
+    app.kubernetes.io/part-of: hospital-system
+  annotations:
+    # Use AWS ALB
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+
+    # Health check settings (must match actuator path)
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "10"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+
+    # CORS — allows the frontend to call backend APIs cross-origin
+    alb.ingress.kubernetes.io/load-balancer-attributes: routing.http.preserve_host_header.enabled=true
+
+    # Optional: enable HTTPS once you have a cert (comment out for plain HTTP first)
+    # alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:<REGION>:<ACCOUNT_ID>:certificate/<CERT_ID>
+    # alb.ingress.kubernetes.io/ssl-redirect: "443"
+spec:
+  rules:
+    - http:
+        paths:
+          # ── Auth Service ────────────────────────────────────────
+          # Controller: @RequestMapping("/auth")
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: authentication-service
+                port:
+                  number: 8080
+
+          # ── Appointment Service ─────────────────────────────────
+          # Controller: @RequestMapping("/api/v1/appointments")
+          - path: /api/v1/appointments
+            pathType: Prefix
+            backend:
+              service:
+                name: appointment-service
+                port:
+                  number: 8080
+
+          # ── Billing Service ─────────────────────────────────────
+          # Controller: @RequestMapping("/api/v1/billing")
+          - path: /api/v1/billing
+            pathType: Prefix
+            backend:
+              service:
+                name: billing-service
+                port:
+                  number: 8080
+
+          # ── Doctor Service ──────────────────────────────────────
+          # Controller: @RequestMapping("/api/v1/doctors")
+          - path: /api/v1/doctors
+            pathType: Prefix
+            backend:
+              service:
+                name: doctor-service
+                port:
+                  number: 8080
+
+          # ── Patient Service ─────────────────────────────────────
+          # Controller: @RequestMapping({"/patients", "/api/v1/patients"})
+          - path: /api/v1/patients
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-service
+                port:
+                  number: 8080
+
+          - path: /patients
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-service
+                port:
+                  number: 8080
+
+          # ── Laboratory Service ──────────────────────────────────
+          # Controller: @RequestMapping("/labtests")
+          - path: /labtests
+            pathType: Prefix
+            backend:
+              service:
+                name: laboratory-service
+                port:
+                  number: 8080
+
+          # ── Pharmacy Service ────────────────────────────────────
+          # Controller: @RequestMapping("/medicines")
+          - path: /medicines
+            pathType: Prefix
+            backend:
+              service:
+                name: pharmacy-service
+                port:
+                  number: 8080
+
+          # ── Notification Service ────────────────────────────────
+          # Controller: @GetMapping({"/notifications/logs", "/api/v1/notifications/logs"})
+          - path: /api/v1/notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          - path: /notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          # ── Admissions Service ──────────────────────────────────
+          # Controller: @RequestMapping({"/admissions", "/api/v1/admissions"})
+          - path: /api/v1/admissions
+            pathType: Prefix
+            backend:
+              service:
+                name: admissions-service
+                port:
+                  number: 8080
+
+          - path: /admissions
+            pathType: Prefix
+            backend:
+              service:
+                name: admissions-service
+                port:
+                  number: 8080
+
+          # ── Inventory Service ───────────────────────────────────
+          # Controller: @RequestMapping({"/inventory", "/api/v1/inventory"})
+          - path: /api/v1/inventory
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 8080
+
+          - path: /inventory
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 8080
+
+          # ── Actuator health (used by ALB health checks) ─────────
+          - path: /actuator
+            pathType: Prefix
+            backend:
+              service:
+                name: authentication-service
+                port:
+                  number: 8080
+
+          # ── Frontend (catch-all — MUST be last) ─────────────────
+          # Everything else (/, /dashboard, /login, etc.) → React SPA
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+

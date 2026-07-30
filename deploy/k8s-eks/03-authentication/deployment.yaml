@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authentication-service
+  namespace: hospital-system
+  labels:
+    app: authentication-service
+    version: v1
+    component: auth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: authentication-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: authentication-service
+        version: v1
+    spec:
+      containers:
+        - name: authentication-service
+          image: 350769147074.dkr.ecr.us-east-1.amazonaws.com/hospital/authentication-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+              value: "5"
+            - name: SERVER_PORT
+              value: "8080"
+            - name: DB_HOST
+              value: "trolley.proxy.rlwy.net"
+            - name: DB_PORT
+              value: "55217"
+            - name: DB_NAME
+              value: "auth_db"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: db-username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: db-password
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hospital-jwt-secret
+                  key: jwt-secret
+            - name: MAIL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: mail-username
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: auth-service-secrets
+                  key: mail-password
+            - name: MAIL_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: auth-service-config
+                  key: MAIL_HOST
+            - name: MAIL_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: auth-service-config
+                  key: MAIL_PORT
+            - name: APP_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: auth-service-config
+                  key: APP_BASE_URL
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 120
+            periodSeconds: 20
+            failureThreshold: 5
+      restartPolicy: Always

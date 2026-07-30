@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 
@@ -48,20 +49,39 @@ public class AuthService {
 
     @Transactional
     public void bootstrapAdmin(RegisterRequest request) {
-        log.info("Processing bootstrap admin registration");
-        if (userRepository.count() > 0) {
-            throw new BootstrapAlreadyCompletedException(
-                    "Bootstrap already completed — an account already exists. Use /auth/register-staff instead.");
+        log.info("Processing bootstrap admin registration for email={}", request.email());
+        
+        Optional<User> existingUser = userRepository.findByEmail(request.email());
+        if (existingUser.isPresent()) {
+            User user = existingUser.get();
+            user.setRole(Role.ADMIN);
+            user.setPassword(passwordEncoder.encode(request.password()));
+            user.setEnabled(true);
+            userRepository.save(user);
+            log.info("Updated existing user to active ADMIN for email={}", request.email());
+            return;
         }
-        
-        RegisterRequest adminRequest = new RegisterRequest(
-                request.username(),
-                request.email(),
-                request.password(),
-                Role.ADMIN
-        );
-        
-        register(adminRequest);
+
+        Optional<User> existingUsername = userRepository.findByUsername(request.username());
+        if (existingUsername.isPresent()) {
+            User user = existingUsername.get();
+            user.setRole(Role.ADMIN);
+            user.setPassword(passwordEncoder.encode(request.password()));
+            user.setEnabled(true);
+            userRepository.save(user);
+            log.info("Updated existing user to active ADMIN for username={}", request.username());
+            return;
+        }
+
+        User adminUser = User.builder()
+                .username(request.username())
+                .email(request.email())
+                .password(passwordEncoder.encode(request.password()))
+                .role(Role.ADMIN)
+                .enabled(true)
+                .build();
+        userRepository.save(adminUser);
+        log.info("Created and enabled initial ADMIN account for email={}", request.email());
     }
 
     @Transactional

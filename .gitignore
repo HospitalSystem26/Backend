@@ -1,4 +1,18 @@
-﻿**/target/
+**/target/
 *.class
 *.zip
 .env
+.env.*
+
+# ── K8s secrets — contain real credentials, never commit ──────
+deploy/k8s-eks/01-shared-jwt-secret.yaml
+deploy/k8s-eks/03-authentication/configmap-and-secret.yaml
+deploy/k8s-eks/04-patient/all-in-one.yaml
+deploy/k8s-eks/05-doctor/all-in-one.yaml
+deploy/k8s-eks/06-pharmacy/all-in-one.yaml
+deploy/k8s-eks/07-laboratory/all-in-one.yaml
+deploy/k8s-eks/08-appointment/all-in-one.yaml
+deploy/k8s-eks/09-billing/all-in-one.yaml
+deploy/k8s-eks/10-notification/all-in-one.yaml
+deploy/k8s-eks/11-admissions/all-in-one.yaml
+deploy/k8s-eks/12-inventory/all-in-one.yaml

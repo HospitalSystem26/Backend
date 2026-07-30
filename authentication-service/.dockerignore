@@ -1,0 +1,20 @@
+# Maven build output - don't send to Docker (huge, rebuilt inside container)
+# target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.class
+
+# Git
+.git/
+.gitignore
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local env files (never include secrets in image)
+.env
+.env.*

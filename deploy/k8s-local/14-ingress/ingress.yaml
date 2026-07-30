@@ -1,0 +1,142 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hospital-local-ingress
+  namespace: hospital-system
+  annotations:
+    ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          # Authentication Service
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: authentication-service
+                port:
+                  number: 8080
+
+          # Appointment Service
+          - path: /api/v1/appointments
+            pathType: Prefix
+            backend:
+              service:
+                name: appointment-service
+                port:
+                  number: 8080
+
+          # Billing Service
+          - path: /api/v1/billing
+            pathType: Prefix
+            backend:
+              service:
+                name: billing-service
+                port:
+                  number: 8080
+
+          # Doctor Service
+          - path: /api/v1/doctors
+            pathType: Prefix
+            backend:
+              service:
+                name: doctor-service
+                port:
+                  number: 8080
+
+          # Patient Service
+          - path: /api/v1/patients
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-service
+                port:
+                  number: 8080
+
+          - path: /patients
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-service
+                port:
+                  number: 8080
+
+          # Laboratory Service
+          - path: /labtests
+            pathType: Prefix
+            backend:
+              service:
+                name: laboratory-service
+                port:
+                  number: 8080
+
+          # Pharmacy Service
+          - path: /medicines
+            pathType: Prefix
+            backend:
+              service:
+                name: pharmacy-service
+                port:
+                  number: 8080
+
+          # Notification Service
+          - path: /api/v1/notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          - path: /notifications
+            pathType: Prefix
+            backend:
+              service:
+                name: notification-service
+                port:
+                  number: 8080
+
+          # Admissions Service
+          - path: /api/v1/admissions
+            pathType: Prefix
+            backend:
+              service:
+                name: admissions-service
+                port:
+                  number: 8080
+
+          - path: /admissions
+            pathType: Prefix
+            backend:
+              service:
+                name: admissions-service
+                port:
+                  number: 8080
+
+          # Inventory Service
+          - path: /api/v1/inventory
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 8080
+
+          - path: /inventory
+            pathType: Prefix
+            backend:
+              service:
+                name: inventory-service
+                port:
+                  number: 8080
+
+          # Frontend (catch-all — MUST be last)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

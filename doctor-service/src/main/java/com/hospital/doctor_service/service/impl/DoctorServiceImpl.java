@@ -192,8 +192,21 @@ public class DoctorServiceImpl implements DoctorService {
     @Override
     @Transactional(readOnly = true)
     public List<AvailabilityResponse> getAvailability(UUID doctorId) {
-        return availabilityRepository.findByDoctorIdAndActiveTrue(doctorId)
-                .stream().map(this::toAvailabilityResponse).collect(Collectors.toList());
+        List<Availability> existing = availabilityRepository.findByDoctorIdAndActiveTrue(doctorId);
+        if (existing.isEmpty()) {
+            List<AvailabilityResponse> defaultSlots = new java.util.ArrayList<>();
+            for (java.time.DayOfWeek day : java.time.DayOfWeek.values()) {
+                defaultSlots.add(AvailabilityResponse.builder()
+                        .doctorId(doctorId)
+                        .dayOfWeek(day.name())
+                        .startTime(java.time.LocalTime.of(8, 0))
+                        .endTime(java.time.LocalTime.of(18, 0))
+                        .active(true)
+                        .build());
+            }
+            return defaultSlots;
+        }
+        return existing.stream().map(this::toAvailabilityResponse).collect(Collectors.toList());
     }
 
     @Override

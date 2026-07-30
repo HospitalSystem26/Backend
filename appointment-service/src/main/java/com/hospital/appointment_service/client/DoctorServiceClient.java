@@ -37,21 +37,27 @@ public class DoctorServiceClient {
 
     public boolean isDoctorAvailable(UUID doctorId, LocalDate date, LocalTime startTime) {
         try {
-            // Check doctor availability slots
             ResponseEntity<JsonNode> availResponse = restTemplate.getForEntity(
                     doctorServiceUrl + "/api/v1/doctors/" + doctorId + "/availability",
                     JsonNode.class);
 
             if (availResponse.getStatusCode() != HttpStatus.OK || availResponse.getBody() == null) {
-                return false;
+                return true; // fail-open
             }
 
             String dayOfWeek = date.getDayOfWeek().name();
             JsonNode slots = availResponse.getBody().path("data");
 
+            // If doctor has no explicit custom shift records, default to standard working hours (08:00 - 18:00)
+            if (slots == null || !slots.isArray() || slots.isEmpty()) {
+                LocalTime defaultStart = LocalTime.of(8, 0);
+                LocalTime defaultEnd   = LocalTime.of(18, 0);
+                return !startTime.isBefore(defaultStart) && startTime.isBefore(defaultEnd);
+            }
+
             for (JsonNode slot : slots) {
-                if (slot.path("dayOfWeek").asText().equals(dayOfWeek)
-                        && slot.path("active").asBoolean()) {
+                if (slot.path("dayOfWeek").asText().equalsIgnoreCase(dayOfWeek)
+                        && slot.path("active").asBoolean(true)) {
                     LocalTime slotStart = LocalTime.parse(slot.path("startTime").asText());
                     LocalTime slotEnd   = LocalTime.parse(slot.path("endTime").asText());
                     if (!startTime.isBefore(slotStart) && startTime.isBefore(slotEnd)) {
